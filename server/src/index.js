@@ -406,7 +406,7 @@ if (PUBLIC_PORT) {
   unsubRoutes(pub);
   pub.use('/brand', express.static(path.join(WEB, 'brand'), { maxAge: '7d', fallthrough: false }));
   pub.get('/favicon.ico', (req, res) => res.sendFile(path.join(WEB, 'favicon.ico')));
-  pub.get('/', (req, res) => res.redirect('https://7level.by'));
+  pub.get('/', (req, res) => res.send(unsubPage('7level', 'Здесь находится страница отписки от писем 7level. Чтобы отписаться, откройте ссылку из письма.<br><br>Связаться с нами: <a href="https://t.me/rusminsk031" style="color:#500A85">t.me/rusminsk031</a>')));
   pub.use((req, res) => res.status(404).send(unsubPage('Страница не найдена', 'Здесь только отписка от писем 7level.', { seven: 'error' })));
   pub.listen(PUBLIC_PORT, () => console.log(`mail_sender (публичная отписка): http://localhost:${PUBLIC_PORT}`));
 }

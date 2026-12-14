@@ -56,7 +56,7 @@ export function Setup() {
         <form onSubmit={e => { e.preventDefault(); if (f.password.length < 8) return toast.error('Пароль не короче 8 символов'); if (f.password !== f.password2) return toast.error('Пароли не совпадают'); status.legacy ? setStep(1) : submit(); }} className="flex flex-col gap-4">
           <div><h1 className="text-lg font-semibold">Создайте аккаунт администратора</h1><p className="mt-1 text-sm text-ink-2">Это первый запуск. Аккаунт нужен для входа в панель.</p></div>
           <Field label="Имя"><Input value={f.name} onChange={set('name')} placeholder="Руслан" autoFocus /></Field>
-          <Field label="Email для входа"><Input type="email" required value={f.email} onChange={set('email')} placeholder="you@7level.by" /></Field>
+          <Field label="Email для входа"><Input type="email" required value={f.email} onChange={set('email')} placeholder="you@gmail.com" /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Пароль"><Input type="password" required value={f.password} onChange={set('password')} autoComplete="new-password" /></Field>
             <Field label="Повторите"><Input type="password" required value={f.password2} onChange={set('password2')} autoComplete="new-password" /></Field>
