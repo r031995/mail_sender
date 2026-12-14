@@ -16,6 +16,6 @@ RUN npm ci --omit=dev
 COPY server/ ./
 COPY --from=web /web/dist /app/web
 VOLUME /data
-EXPOSE 8780
+EXPOSE 8780 8781
 HEALTHCHECK --interval=60s --timeout=5s CMD node -e "fetch('http://127.0.0.1:8780/api/setup/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "--disable-warning=ExperimentalWarning", "src/index.js"]

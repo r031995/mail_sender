@@ -4,7 +4,8 @@ services:
     container_name: mail_sender
     restart: unless-stopped
     ports:
-      - "8780:8780"
+      - "8780:8780"   # админка, только домашняя сеть
+      - "8781:8781"   # публичная страница отписки (её можно пробрасывать наружу)
     environment:
       - TZ=Europe/Minsk
       # - COOKIE_SECURE=1   # включить, если сервис открыт наружу через https

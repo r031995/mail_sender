@@ -357,20 +357,61 @@ r.get('/events', (req, res) => res.json(db.prepare(`SELECT * FROM events ${req.q
 
 app.use('/api', r);
 
+const WEB = path.resolve(process.env.WEB_DIR || path.resolve(__dirname, '../../web/dist'));
+
 // ===== Отписка (публичная страница) =====
-const unsubPage = (title, text) => `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f5f7;display:grid;place-items:center;min-height:100vh"><div style="background:#fff;padding:32px;border-radius:16px;max-width:420px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)"><h1 style="font-size:20px;margin:0 0 8px">${title}</h1><p style="color:#555;margin:0">${text}</p></div></body></html>`;
-function unsubscribe(req, res) {
+// GET только показывает кнопку: почтовые сканеры открывают ссылки сами, и отписка по GET срабатывала бы без человека.
+// POST отписывает: это и кнопка на странице, и «отписаться в один клик» из Gmail/Яндекса (RFC 8058).
+const BRAND_PAGE = '/brand';
+const unsubPage = (title, text, { seven = 'hello', form = '' } = {}) => `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · 7level</title><link rel="icon" href="/favicon.ico"></head>
+<body style="margin:0;font:16px/1.55 Arial,Helvetica,sans-serif;background:#F4EEFC;color:#210735;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box">
+<main style="background:#fff;border-top:6px solid #500A85;padding:32px 28px;border-radius:12px;max-width:420px;width:100%;text-align:center;box-sizing:border-box">
+<img src="${BRAND_PAGE}/wordmark-color.svg" alt="7level" width="96" height="26" style="image-rendering:pixelated">
+<div style="margin:20px 0 8px"><img src="${BRAND_PAGE}/seven/${seven}.svg" alt="" width="96" height="96" style="image-rendering:pixelated"></div>
+<h1 style="font-size:22px;margin:0 0 8px;color:#500A85">${title}</h1><p style="color:#5b4a6b;margin:0">${text}</p>${form}</main></body></html>`;
+function unsubscribeForm(req, res) {
   const id = checkUnsubToken(req.params.token);
-  if (!id) return res.status(404).send(unsubPage('Ссылка недействительна', 'Возможно, она устарела.'));
-  tx(() => { db.prepare(`UPDATE contacts SET status='unsubscribed' WHERE id=?`).run(id); db.prepare(`UPDATE enrollments SET status='stopped', finished_at=? WHERE contact_id=? AND status='active'`).run(now(), id); });
-  logEvent('unsubscribe', 'Отписка по ссылке', { contact_id: id });
-  res.send(unsubPage('Вы отписаны', 'Мы больше не будем присылать вам письма. Извините за беспокойство.'));
+  if (!id) return res.status(404).send(unsubPage('Ссылка недействительна', 'Возможно, она устарела. Просто ответьте на письмо словами «не пишите», и мы больше не побеспокоим.', { seven: 'error' }));
+  const c = db.prepare('SELECT status FROM contacts WHERE id=?').get(id);
+  if (c?.status === 'unsubscribed') return res.send(unsubPage('Вы уже отписаны', 'Писем от 7level больше не будет.', { seven: 'done' }));
+  res.send(unsubPage('Отписаться от писем 7level?', 'Нажмите кнопку, и мы больше не будем вам писать.', {
+    seven: 'waiting',
+    form: `<form method="post" style="margin-top:24px"><button type="submit" style="font:600 15px Arial,sans-serif;background:#500A85;color:#fff;border:0;border-radius:4px;padding:13px 26px;cursor:pointer">Отписаться</button></form>`,
+  }));
 }
-app.get('/u/:token', unsubscribe);
-app.post('/u/:token', unsubscribe);
+function unsubscribeDo(req, res) {
+  const id = checkUnsubToken(req.params.token);
+  if (!id) return res.status(404).send(unsubPage('Ссылка недействительна', 'Возможно, она устарела.', { seven: 'error' }));
+  const c = db.prepare('SELECT email, company, status FROM contacts WHERE id=?').get(id);
+  if (c && c.status !== 'unsubscribed') {
+    tx(() => { db.prepare(`UPDATE contacts SET status='unsubscribed' WHERE id=?`).run(id); db.prepare(`UPDATE enrollments SET status='refused', finished_at=? WHERE contact_id=? AND status='active'`).run(now(), id); });
+    logEvent('unsubscribe', `Отписка по ссылке: ${c.company || c.email}`, { contact_id: id });
+    if (getSetting('telegram').notifyRefusals) telegram(`🚫 Отписался: ${c.company || ''} ${c.email}`).catch(() => {});
+  }
+  res.send(unsubPage('Вы отписаны', 'Мы больше не будем присылать вам письма. Извините за беспокойство.', { seven: 'done' }));
+}
+const unsubRoutes = a => {
+  a.use(express.urlencoded({ extended: false, limit: '10kb' }));
+  a.get('/u/:token', unsubscribeForm);
+  a.post('/u/:token', unsubscribeDo);
+};
+unsubRoutes(app);
+
+// Отдельный порт для интернета: только страница отписки и картинки бренда. Админка через него недоступна.
+const PUBLIC_PORT = +(process.env.PUBLIC_PORT || 8781);
+if (PUBLIC_PORT) {
+  const pub = express();
+  pub.disable('x-powered-by');
+  pub.set('trust proxy', true);
+  unsubRoutes(pub);
+  pub.use('/brand', express.static(path.join(WEB, 'brand'), { maxAge: '7d', fallthrough: false }));
+  pub.get('/favicon.ico', (req, res) => res.sendFile(path.join(WEB, 'favicon.ico')));
+  pub.get('/', (req, res) => res.redirect('https://7level.by'));
+  pub.use((req, res) => res.status(404).send(unsubPage('Страница не найдена', 'Здесь только отписка от писем 7level.', { seven: 'error' })));
+  pub.listen(PUBLIC_PORT, () => console.log(`mail_sender (публичная отписка): http://localhost:${PUBLIC_PORT}`));
+}
 
 // ===== Веб-интерфейс =====
-const WEB = path.resolve(process.env.WEB_DIR || path.resolve(__dirname, '../../web/dist'));
 if (fs.existsSync(WEB)) {
   app.use(express.static(WEB, { index: false, maxAge: '1h' }));
   app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(WEB, 'index.html')));
