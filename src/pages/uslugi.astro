@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import Scene from '../components/Scene.astro';
+import { services, contacts } from '../data';
+---
+<Base title="Услуги" description="Ремонт компьютеров и ноутбуков, сети и Wi-Fi, принтеры и кассы, видеонаблюдение, серверы Proxmox и Docker, AI-автоматизация, обслуживание офисов в Минске." page="uslugi">
+  <div class="band grid-bg">
+    <div class="wrap" style="padding:64px 0 56px">
+      <div class="enter">
+        <div class="eyebrow">Услуги / 07 направлений</div>
+        <h1>Вся техника — <br />в одних руках</h1>
+        <p class="lead">Каждое направление — то, чем я занимаюсь руками и руководил в командах. Выберите тему или пролистайте всё.</p>
+      </div>
+    </div>
+  </div>
+  <nav class="subnav" aria-label="Направления">
+    <div class="wrap">{services.map((s, i) => <a href={`#${s.id}`}>0{i + 1} {s.title}</a>)}</div>
+  </nav>
+  {services.map((s, i) => (
+    <section class="svc" id={s.id}>
+      <div class:list={['wrap', 'split', { flip: i % 2 === 1 }]}>
+        <div>
+          <div class="eyebrow reveal">0{i + 1} / {s.title}</div>
+          <h2 class="reveal">{s.title}</h2>
+          <p class="lead reveal">{s.lead}</p>
+          <ul class="list" data-stagger>{s.items.map((it, k) => <li data-n={`${String(k + 1).padStart(2, '0')}`}>{it}</li>)}</ul>
+          <ul class="tags reveal">{s.stack.map((t) => <li>{t}</li>)}</ul>
+          <div class="actions reveal">
+            <a class="btn primary" href={contacts.tgHref} target="_blank" rel="noopener">Обсудить задачу <span class="arr">↗</span></a>
+            {s.id === 'office' && <a class="btn" href="/biznes/">Для бизнеса <span class="arr">↗</span></a>}
+          </div>
+        </div>
+        <Scene name={s.scene} label={`Анимированная пиксельная схема: ${s.title}`} fig={`${String(i + 1).padStart(2, '0')} / ${s.fig}`} />
+      </div>
+    </section>
+  ))}
+</Base>

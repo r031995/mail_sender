@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import Scene from '../components/Scene.astro';
+import { contacts } from '../data';
+---
+<Base title="Контакты" description="Связаться с 7level: Telegram @rusminsk031, телефон +375 25 773-81-13, Минск." page="kontakty">
+  <div class="band grid-bg">
+    <div class="wrap hero" style="min-height:0">
+      <div class="enter">
+        <div class="eyebrow">Контакты / Минск</div>
+        <h1>Обсудим задачу</h1>
+        <p class="lead">Быстрее всего — в Telegram: можно сразу прислать фото или видео проблемы. Отвечу, что можно сделать и сколько это будет стоить.</p>
+      </div>
+      <Scene name="contact" label="Пиксельная антенна передаёт сообщения на телефон" fig="00 / На связи" enter />
+    </div>
+  </div>
+  <section class="wrap">
+    <div class="contact-grid">
+      <div>
+        <div class="channels" data-stagger>
+          <a class="channel" href={contacts.tgHref} target="_blank" rel="noopener"><span class="k">Telegram</span><span class="v">{contacts.tg}</span><span class="go">↗</span></a>
+          <a class="channel" href={contacts.phoneHref}><span class="k">Телефон</span><span class="v">{contacts.phone}</span><span class="go">↗</span></a>
+          <div class="channel"><span class="k">Адрес</span><span class="v">{contacts.address}</span><span></span></div>
+        </div>
+        <p class="reveal">{contacts.name}, основатель 7level. Выезжаю по Минску, многие задачи решаю удалённо.</p>
+      </div>
+      <form id="request" class="reveal" novalidate>
+        <h2 style="font-size:28px">Составить сообщение</h2>
+        <p>Заполните два поля — получится готовый текст. Скопируйте его и отправьте в Telegram. Форма ничего никуда не передаёт.</p>
+        <label>Устройство или услуга<input id="device" required maxlength="120" placeholder="Например, ноутбук HP Victus 15" /></label>
+        <label>Что произошло?<textarea id="issue" required maxlength="700" rows="3" placeholder="При нагрузке греется и выключается"></textarea></label>
+        <button class="btn primary" type="submit">Составить сообщение</button>
+        <div id="out" hidden>
+          <div class="result" id="result" role="status"></div>
+          <div class="actions">
+            <button class="btn" type="button" id="copy">Копировать</button>
+            <a class="btn contrast" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram <span class="arr">↗</span></a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+  <script>
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const form = document.getElementById('request') as HTMLFormElement;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = $('device').value.trim(), i = $('issue').value.trim();
+      if (!d || !i) { (d ? $('issue') : $('device')).focus(); return; }
+      $('result').textContent = `Здравствуйте! ${d}. ${i}`;
+      $('out').hidden = false; $('copy').textContent = 'Копировать';
+    });
+    form.addEventListener('input', () => { $('out').hidden = true; });
+    $('copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('result').textContent || ''); $('copy').textContent = 'Скопировано'; }
+      catch { const r = document.createRange(); r.selectNodeContents($('result')); const s = getSelection()!; s.removeAllRanges(); s.addRange(r); $('copy').textContent = 'Скопируйте выделенный текст'; }
+    });
+  </script>
+</Base>

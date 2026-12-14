@@ -1,0 +1,11 @@
+# NUC: builds straight from GitHub (no git needed on the host).
+# Run from any folder:  docker compose up -d --build
+services:
+  site-7level:
+    build:
+      context: https://github.com/r031995/mail_sender.git#claude/project-thread-46yrj5
+    image: 7level-site:latest
+    container_name: site-7level
+    restart: unless-stopped
+    ports:
+      - "8790:80"
