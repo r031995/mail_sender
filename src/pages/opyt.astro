@@ -58,10 +58,10 @@ const skills = [
 ];
 ---
 <Base title="Опыт" description="Руслан Гимранов, основатель 7level: руководство IT-сервисом, техподдержкой и инфраструктурой, AI-автоматизация в продакшене, Proxmox, PostgreSQL, n8n." page="opyt">
-  <div class="band grid-bg">
+  <div class="hero-glow">
     <div class="wrap hero" style="min-height:0">
       <div class="enter">
-        <div class="eyebrow">Опыт / {contacts.name}</div>
+        <div class="label">Опыт · {contacts.name}</div>
         <h1>Семь уровней — от розетки до AI</h1>
         <p class="lead">Руководил IT-сервисом, технической поддержкой и инфраструктурой. Сам собираю серверы, пишу SQL и Python и запускаю AI в продакшен. Поэтому понимаю задачу и на уровне железа, и на уровне бизнеса.</p>
         <div class="actions">
@@ -69,7 +69,7 @@ const skills = [
           <a class="btn" href={contacts.github} target="_blank" rel="noopener">GitHub <span class="arr">↗</span></a>
         </div>
       </div>
-      <Scene name="levels" label="Пиксельная лестница из семи уровней" fig="00 / Карьера по уровням" enter />
+      <Scene name="levels" label="Семь изометрических уровней" enter />
     </div>
   </div>
 
@@ -92,30 +92,30 @@ const skills = [
   <section class="band">
     <div class="wrap">
       <div class="section-head reveal"><h2>Навыки</h2><p>Техническое образование (ПГС, AutoCAD) и больше десяти лет в IT.</p></div>
-      <div class="skills" data-stagger>{skills.map(([h, p]) => <div class="skill"><h3>{h}</h3><p>{p}</p></div>)}</div>
+      <div class="tiles four" data-stagger>{skills.map(([h, p]) => <div><h3>{h}</h3><p>{p}</p></div>)}</div>
     </div>
   </section>
 
   <section class="wrap">
     <div class="split flip">
       <div>
-        <div class="eyebrow reveal">Домашняя лаборатория</div>
+        <div class="label reveal">Домашняя лаборатория</div>
         <h2 class="reveal">Два сервера Proxmox, которые я собрал сам</h2>
         <p class="reveal">Железо подбирал и настраивал полностью сам. Несколько лет в продакшене работают сервисы в Docker: Immich, Jellyfin, n8n, Zoraxy, Open WebUI и локальные LLM, с настроенными резервными копиями. Этот сайт тоже живёт в отдельном контейнере на моём NUC.</p>
         <ul class="tags reveal">{['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open WebUI', 'Ollama'].map((t) => <li>{t}</li>)}</ul>
       </div>
-      <Scene name="server" label="Пиксельная серверная: стойки с мигающими индикаторами и контейнеры Docker" fig="01 / Homelab" />
+      <Scene name="server" label="Серверная: стойки с мигающими индикаторами и контейнеры Docker" />
     </div>
   </section>
 
   <section class="band">
     <div class="wrap split">
       <div>
-        <div class="eyebrow reveal">AI в продакшене</div>
+        <div class="label reveal">AI в продакшене</div>
         <h2 class="reveal">Звонок → LLM → решённая заявка</h2>
         <p class="reveal">Так работала автоматизация поддержки, которую я запустил в Эрком Групп: голосовой ассистент отвечает клиенту, n8n и LLM готовят ответы операторам в Zammad.</p>
       </div>
-      <Scene name="ai" label="Пиксельная схема AI-конвейера: телефонный звонок, ядро LLM и лента заявок" fig="02 / AI-поддержка" />
+      <Scene name="ai" label="Схема AI-конвейера: телефонный звонок, ядро LLM и лента заявок" />
     </div>
   </section>
 </Base>

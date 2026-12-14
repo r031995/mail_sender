@@ -9,13 +9,13 @@ export const contacts = {
 };
 
 export type Service = {
-  id: string; scene: string; icon?: string; title: string; short: string; lead: string;
-  items: string[]; stack: string[]; fig: string;
+  id: string; scene: string; title: string; short: string; lead: string;
+  items: string[]; stack: string[];
 };
 
 export const services: Service[] = [
   {
-    id: 'pc', scene: 'pc', icon: 'pc', fig: 'Системный блок / обслуживание',
+    id: 'pc', scene: 'pc',
     title: 'Компьютеры и ноутбуки',
     short: 'Диагностика, чистка, термоинтерфейсы, апгрейд и сборка.',
     lead: 'Нахожу причину, а не меняю детали наугад. Перед работой согласую стоимость, после — показываю фото и результаты тестов.',
@@ -30,7 +30,7 @@ export const services: Service[] = [
     stack: ['Windows', 'Linux', 'Стресс-тест', 'Термопасты', 'Термопрокладки', 'NVMe'],
   },
   {
-    id: 'net', scene: 'net', icon: 'wifi', fig: 'Сеть / Wi-Fi покрытие',
+    id: 'net', scene: 'net',
     title: 'Сети и Wi-Fi',
     short: 'Роутеры, mesh, кабельная сеть, обрывы связи и VPN.',
     lead: 'Стабильный интернет в каждом углу квартиры или офиса. Разбираюсь, почему пропадает связь, и устраняю причину.',
@@ -44,7 +44,7 @@ export const services: Service[] = [
     stack: ['Wi-Fi 6', 'Mesh', 'VLAN', 'WireGuard', 'AmneziaWG'],
   },
   {
-    id: 'pos', scene: 'pos', icon: 'print', fig: 'Касса / периферия',
+    id: 'pos', scene: 'pos',
     title: 'Принтеры, МФУ и кассы',
     short: 'Чековые принтеры, этикетки, сканеры и кассовое оборудование.',
     lead: 'Подключаю и настраиваю всё, что стоит на кассе и в офисе, чтобы печать и продажи не останавливались.',
@@ -58,7 +58,7 @@ export const services: Service[] = [
     stack: ['Чековые принтеры', 'Этикетки', 'Сканеры', 'Терминалы', 'МФУ'],
   },
   {
-    id: 'cctv', scene: 'cctv', icon: 'camera', fig: 'Видеонаблюдение / зона обзора',
+    id: 'cctv', scene: 'cctv',
     title: 'Видеонаблюдение',
     short: 'Камеры, регистраторы, архив и просмотр с телефона.',
     lead: 'Подбираю камеры под задачу, проверяю зоны обзора и настраиваю удалённый просмотр, который действительно работает.',
@@ -71,7 +71,7 @@ export const services: Service[] = [
     stack: ['IP-камеры', 'NVR', 'PoE', 'Удалённый доступ'],
   },
   {
-    id: 'server', scene: 'server', fig: 'Серверная / Proxmox + Docker',
+    id: 'server', scene: 'server',
     title: 'Серверы и DevOps',
     short: 'Proxmox, Docker, бэкапы, мониторинг и базы данных.',
     lead: 'Строю небольшую инфраструктуру так, чтобы она жила годами: виртуализация, контейнеры, резервные копии и мониторинг.',
@@ -86,7 +86,7 @@ export const services: Service[] = [
     stack: ['Proxmox 9', 'Docker', 'Linux', 'PostgreSQL', 'Grafana', 'Prometheus', 'RabbitMQ', 'Airflow'],
   },
   {
-    id: 'ai', scene: 'ai', fig: 'AI-конвейер / поддержка',
+    id: 'ai', scene: 'ai',
     title: 'AI-автоматизация',
     short: 'Голосовые ассистенты, n8n, LLM в поддержке и отчётах.',
     lead: 'Внедряю AI там, где он снимает рутину: в поддержке, отчётах и обработке заявок. Сам запускал это в продакшене.',
@@ -100,7 +100,7 @@ export const services: Service[] = [
     stack: ['n8n', 'OpenRouter', 'Ollama', 'Open WebUI', 'Zammad', 'Python', 'Claude Code'],
   },
   {
-    id: 'office', scene: 'office', fig: 'Офис / плановый обход',
+    id: 'office', scene: 'office',
     title: 'Обслуживание офисов',
     short: 'Абонентская IT-поддержка для малого бизнеса.',
     lead: 'Беру на себя всю технику офиса: компьютеры, сеть, принтеры, кассы и камеры. Вы работаете, я слежу, чтобы всё работало.',

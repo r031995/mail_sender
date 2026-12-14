@@ -1,11 +1,13 @@
-# 7level — сайт
+# 7level — сайт, версия 2
 
-Astro (статическая сборка) + собственный 16-битный изометрический движок на canvas
-(`src/scripts/pixel.ts`, сцены в `src/scripts/scenes.ts`). Отдаётся nginx в Docker.
+Astro (статическая сборка) + собственный векторный движок сцен на canvas
+(`src/scripts/engine.ts`, сцены в `src/scripts/scenes.ts`). Отдаётся nginx в Docker.
+Из брендбука используется только логотип (`public/brand`).
 
 - Локально: `npm i && npm run dev`
-- Docker: `docker compose up -d --build` → http://<host>:8790
-- Тексты и услуги: `src/data.ts`, страницы: `src/pages/*.astro`, стили бренда: `src/styles/global.css`
+- Docker: `docker compose up -d --build` → http://<host>:8791
+- Тексты и услуги: `src/data.ts`, страницы: `src/pages/*.astro`, стили: `src/styles/global.css`
 
-Анимации: сцены рисуются в низком разрешении и масштабируются целым множителем,
-24 кадра/с, останавливаются вне экрана и в фоне, при `prefers-reduced-motion` — статичный кадр.
+Анимации: чёткая линейная графика в разрешении экрана (до 2×), один общий цикл
+requestAnimationFrame, сцены вне экрана и в фоновой вкладке не рисуются,
+при `prefers-reduced-motion` показывается один статичный кадр.

@@ -12,45 +12,34 @@ const nav = [
 const full = page === 'home' ? title : `${title} — 7level`;
 ---
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{full}</title>
   <meta name="description" content={description} />
-  <meta name="theme-color" content="#091B36" />
+  <meta name="theme-color" content="#07090C" />
   <link rel="icon" href="/brand/favicon.ico" sizes="any" />
-  <link rel="icon" href="/brand/icon-color.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/icon-dark.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/brand/icon-180.png" />
   <meta property="og:title" content={full} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content="/brand/og.png" />
   <meta property="og:locale" content="ru_RU" />
-  <script is:inline>
-    (() => {
-      const r = document.documentElement; r.classList.add('js');
-      let t; try { t = localStorage.getItem('7level-theme'); } catch {}
-      r.dataset.theme = t || 'dark';
-    })();
-  </script>
+  <script is:inline>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <header class="site-header" id="hdr">
     <div class="wrap">
-      <a class="logo" href="/" aria-label="7level — на главную">
-        <img class="logo-day" src="/brand/horizontal-dark.svg" alt="7level" width="168" height="45" />
-      </a>
+      <a class="logo" href="/" aria-label="7level — на главную"><img src="/brand/horizontal-dark.svg" alt="7level" width="132" height="35" /></a>
       <nav class="nav" id="nav" aria-label="Основное меню">
         {nav.map((n) => <a href={n.href} aria-current={page === n.id ? 'page' : undefined}>{n.label}</a>)}
       </nav>
       <div class="header-actions">
-        <button class="icon-btn" id="theme" type="button" aria-label="Сменить тему">
-          <svg class="i-sun" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM5 4h6v1H5zM4 5h8v6H4zM5 11h6v1H5z"/></svg>
-          <svg class="i-moon" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M6 1h4v1H6zM4 2h3v1H4zM3 3h3v2H3zM2 5h3v6H2zM3 11h3v2H3zM4 13h4v1H4zM6 14h6v1H6zM8 13h6v1H8zM11 12h3v1h-3zM12 10h2v2h-2z"/></svg>
-        </button>
-        <a class="btn contrast" href={contacts.tgHref} target="_blank" rel="noopener">Написать</a>
+        <a class="btn sm" href={contacts.phoneHref}>{contacts.phone}</a>
+        <a class="btn sm primary" href={contacts.tgHref} target="_blank" rel="noopener">Написать</a>
         <button class="icon-btn" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Меню">
-          <svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M2 3h12v2H2zM2 7h12v2H2zM2 11h12v2H2z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
         </button>
       </div>
     </div>
@@ -59,12 +48,12 @@ const full = page === 'home' ? title : `${title} — 7level`;
   <footer class="site-footer">
     <div class="wrap">
       <div>
-        <img src="/brand/horizontal-dark.svg" alt="7level" width="150" height="40" class="foot-logo" style="image-rendering:pixelated;margin-bottom:18px" />
+        <img src="/brand/horizontal-dark.svg" alt="7level" width="120" height="32" style="image-rendering:pixelated;margin-bottom:18px" />
         <p>IT-сервис в Минске: компьютеры, сети, кассы, видеонаблюдение, серверы и AI-автоматизация. Для дома и для бизнеса.</p>
       </div>
       <div>
         <h4>Услуги</h4>
-        <ul>{services.slice(0, 7).map((s) => <li><a href={`/uslugi/#${s.id}`}>{s.title}</a></li>)}</ul>
+        <ul>{services.map((s) => <li><a href={`/uslugi/#${s.id}`}>{s.title}</a></li>)}</ul>
       </div>
       <div>
         <h4>Связь</h4>
@@ -79,14 +68,10 @@ const full = page === 'home' ? title : `${title} — 7level`;
     </div>
   </footer>
   <script>
-    import { mount } from '../scripts/runner';
+    import { mount } from '../scripts/engine';
+    import { scenes } from '../scripts/scenes';
     import { ui } from '../scripts/ui';
-    ui(); mount();
+    ui(); mount(scenes);
   </script>
 </body>
 </html>
-<style>
-  .i-moon { display: none; }
-  :global([data-theme=light]) .i-sun { display: none; }
-  :global([data-theme=light]) .i-moon { display: block; }
-</style>

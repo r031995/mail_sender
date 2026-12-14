@@ -4,10 +4,10 @@ import Scene from '../components/Scene.astro';
 import { services, contacts } from '../data';
 ---
 <Base title="Услуги" description="Ремонт компьютеров и ноутбуков, сети и Wi-Fi, принтеры и кассы, видеонаблюдение, серверы Proxmox и Docker, AI-автоматизация, обслуживание офисов в Минске." page="uslugi">
-  <div class="band grid-bg">
-    <div class="wrap" style="padding:64px 0 56px">
+  <div class="hero-glow">
+    <div class="wrap" style="padding:72px 0 64px">
       <div class="enter">
-        <div class="eyebrow">Услуги / 07 направлений</div>
+        <div class="label">Услуги · 7 направлений</div>
         <h1>Вся техника — <br />в одних руках</h1>
         <p class="lead">Каждое направление — то, чем я занимаюсь руками и руководил в командах. Выберите тему или пролистайте всё.</p>
       </div>
@@ -20,7 +20,7 @@ import { services, contacts } from '../data';
     <section class="svc" id={s.id}>
       <div class:list={['wrap', 'split', { flip: i % 2 === 1 }]}>
         <div>
-          <div class="eyebrow reveal">0{i + 1} / {s.title}</div>
+          <div class="label reveal">0{i + 1} · {s.title}</div>
           <h2 class="reveal">{s.title}</h2>
           <p class="lead reveal">{s.lead}</p>
           <ul class="list" data-stagger>{s.items.map((it, k) => <li data-n={`${String(k + 1).padStart(2, '0')}`}>{it}</li>)}</ul>
@@ -30,7 +30,7 @@ import { services, contacts } from '../data';
             {s.id === 'office' && <a class="btn" href="/biznes/">Для бизнеса <span class="arr">↗</span></a>}
           </div>
         </div>
-        <Scene name={s.scene} label={`Анимированная пиксельная схема: ${s.title}`} fig={`${String(i + 1).padStart(2, '0')} / ${s.fig}`} />
+        <Scene name={s.scene} label={`Анимированная схема: ${s.title}`} />
       </div>
     </section>
   ))}

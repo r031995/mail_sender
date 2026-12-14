@@ -1,8 +1,7 @@
 ---
-interface Props { name: string; label: string; fig?: string; offset?: number; maxh?: number; enter?: boolean }
-const { name, label, fig, offset = 0, maxh, enter = false } = Astro.props;
+interface Props { name: string; label: string; offset?: number; enter?: boolean }
+const { name, label, offset = 0, enter = false } = Astro.props;
 ---
 <figure class:list={['scene', { 'scene-enter': enter }]}>
-  <canvas data-scene={name} data-offset={offset} data-maxh={maxh} role="img" aria-label={label}></canvas>
-  {fig && <figcaption><b>FIG.</b> {fig}</figcaption>}
+  <canvas data-scene={name} data-offset={offset} role="img" aria-label={label}></canvas>
 </figure>

@@ -1,32 +1,33 @@
 ---
 import Base from '../layouts/Base.astro';
 import Scene from '../components/Scene.astro';
+import Glyph from '../components/Glyph.astro';
 import { services, stack, contacts } from '../data';
 const steps = [
-  ['01 / Диагностика', 'Уточняю симптомы, проверяю устройство или систему и объясняю, что нашёл.'],
-  ['02 / Согласование', 'Предлагаю варианты, материалы, стоимость и срок. Работаю только после вашего «да».'],
-  ['03 / Работа', 'Делаю аккуратно и по делу. Фиксирую, что заменено и настроено.'],
-  ['04 / Проверка', 'Повторяю тесты, показываю результат и рассказываю, как не допустить проблему снова.'],
+  ['01', 'Диагностика', 'Уточняю симптомы, проверяю устройство или систему и объясняю, что нашёл.'],
+  ['02', 'Согласование', 'Предлагаю варианты, материалы, стоимость и срок. Работаю только после вашего «да».'],
+  ['03', 'Работа', 'Делаю аккуратно и по делу. Фиксирую, что заменено и настроено.'],
+  ['04', 'Проверка', 'Повторяю тесты, показываю результат и рассказываю, как не допустить проблему снова.'],
 ];
 ---
 <Base title="7level — IT-сервис в Минске: ремонт, сети, серверы, AI" description="Ремонт и обслуживание компьютеров, сети и Wi-Fi, кассы, видеонаблюдение, серверы Proxmox и AI-автоматизация. Опыт руководства командой из 12 инженеров и 28 организаций на обслуживании." page="home">
-  <div class="band grid-bg">
+  <div class="hero-glow">
     <div class="wrap hero">
       <div class="enter">
-        <div class="eyebrow">IT-сервис / Минск</div>
-        <h1><span class="line">Техника и IT,</span><span class="line">которые просто работают</span></h1>
+        <div class="label">IT-сервис · Минск</div>
+        <h1>Техника и IT, которые просто работают</h1>
         <p class="lead">Ремонт и обслуживание компьютеров, сети, кассы, видеонаблюдение, серверы и AI-автоматизация. Для дома и для бизнеса. Стоимость согласую до начала работ.</p>
         <div class="actions">
           <a class="btn primary" href="/kontakty/">Обсудить задачу <span class="arr">↗</span></a>
           <a class="btn" href="/uslugi/">Все услуги <span class="arr down">↓</span></a>
         </div>
-        <div class="hero-meta"><span>Фото и тесты до/после</span><span>Выезд по Минску</span><span>Удалённая поддержка</span></div>
+        <div class="meta"><span>Фото и тесты до/после</span><span>Выезд по Минску</span><span>Удалённая поддержка</span></div>
       </div>
-      <Scene name="hero" label="Пиксельная схема мастерской: серверная стойка, системный блок с вентиляторами, рабочее место и Wi-Fi роутер" fig="00 / Мастерская 7level" enter />
+      <Scene name="hero" label="Схема рабочей станции в разрезе: вращаются вентиляторы, воздушный поток идёт через корпус, справа панель стресс-теста" enter />
     </div>
   </div>
 
-  <section class="wrap">
+  <section class="wrap" style="padding-top:0">
     <div class="stats" data-stagger>
       <div class="stat"><b data-count="12">12</b><span>инженеров в команде, которой руководил</span></div>
       <div class="stat"><b data-count="28">28</b><span>организаций на обслуживании</span></div>
@@ -43,16 +44,15 @@ const steps = [
     <div class="cards" data-stagger>
       {services.map((s, i) => (
         <a class="card" href={`/uslugi/#${s.id}`}>
-          <span class="num">0{i + 1}</span>
-          <span class="go" aria-hidden="true">↗</span>
-          {s.icon ? <img class="ico" data-icon={s.icon} src={`/brand/${s.icon}-dark.svg`} alt="" width="64" height="64" /> : <span class="pix" aria-hidden="true">{s.id === 'ai' ? '>_ ai' : s.id === 'server' ? '[pve]' : '[ok]'}</span>}
+          <span class="num">0{i + 1}</span><span class="go" aria-hidden="true">↗</span>
+          <Glyph name={s.id} />
           <h3>{s.title}</h3>
           <p>{s.short}</p>
         </a>
       ))}
-      <a class="card" href="/opyt/" style="background:var(--panel)">
+      <a class="card" href="/opyt/">
         <span class="num">08</span><span class="go" aria-hidden="true">↗</span>
-        <span class="pix" aria-hidden="true">L1→L7</span>
+        <Glyph name="levels" />
         <h3>Опыт и проекты</h3><p>7level, Эрком Групп, ИИЦ, МГСУ — что строил и запускал.</p>
       </a>
     </div>
@@ -67,31 +67,31 @@ const steps = [
   <section class="wrap" id="process">
     <div class="split">
       <div>
-        <div class="eyebrow reveal">Как я работаю</div>
+        <div class="label reveal">Как я работаю</div>
         <h2 class="reveal">Прозрачно на каждом шаге</h2>
         <p class="reveal">Вы всегда знаете, что происходит с техникой и за что вы платите. Никаких «заодно поменяли» без согласования.</p>
       </div>
-      <Scene name="levels" label="Пиксельная лестница из семи уровней, по которой поднимается светящийся блок" fig="01 / Семь уровней" />
+      <Scene name="levels" label="Семь изометрических уровней, сигнал поднимается от железа до AI" />
     </div>
-    <div class="steps" data-stagger style="margin-top:40px">
-      {steps.map(([b, p]) => <article><b>{b}</b><p>{p}</p></article>)}
+    <div class="steps" data-stagger style="margin-top:48px">
+      {steps.map(([n, h, p]) => <article><b>{n}</b><h3>{h}</h3><p>{p}</p></article>)}
     </div>
   </section>
 
   <section class="band">
     <div class="wrap split flip">
       <div>
-        <div class="eyebrow reveal">Для бизнеса</div>
+        <div class="label reveal">Для бизнеса</div>
         <h2 class="reveal">IT-отдел по подписке</h2>
         <p class="reveal">Компьютеры, сеть, принтеры, кассы и камеры офиса на одном обслуживании. Начинаем с оценки состояния систем — за мой счёт.</p>
         <div class="actions reveal"><a class="btn primary" href="/biznes/">Как это работает <span class="arr">↗</span></a></div>
       </div>
-      <Scene name="office" label="Пиксельная схема офиса: четыре рабочих места, проверка каждого компьютера" fig="02 / Плановый обход офиса" />
+      <Scene name="office" label="План офиса: линия проверки проходит по рабочим местам, справа отмечаются пункты планового обхода" />
     </div>
   </section>
 
   <section class="wrap">
-    <div class="cta">
+    <div class="cta split">
       <div>
         <h2 class="reveal">Расскажите, что случилось</h2>
         <p class="reveal">Опишите проблему в Telegram или позвоните. Отвечу, что можно сделать, сколько это стоит и сколько займёт времени.</p>
@@ -100,7 +100,7 @@ const steps = [
           <a class="btn" href={contacts.phoneHref}>{contacts.phone}</a>
         </div>
       </div>
-      <Scene name="contact" label="Пиксельная антенна отправляет сообщения на телефон" fig="03 / Связь" />
+      <Scene name="contact" label="Сообщение уходит из мастерской на телефон, приходит ответ" />
     </div>
   </section>
 </Base>

@@ -4,14 +4,14 @@ import Scene from '../components/Scene.astro';
 import { contacts } from '../data';
 ---
 <Base title="Контакты" description="Связаться с 7level: Telegram @rusminsk031, телефон +375 25 773-81-13, Минск." page="kontakty">
-  <div class="band grid-bg">
+  <div class="hero-glow">
     <div class="wrap hero" style="min-height:0">
       <div class="enter">
-        <div class="eyebrow">Контакты / Минск</div>
+        <div class="label">Контакты · Минск</div>
         <h1>Обсудим задачу</h1>
         <p class="lead">Быстрее всего — в Telegram: можно сразу прислать фото или видео проблемы. Отвечу, что можно сделать и сколько это будет стоить.</p>
       </div>
-      <Scene name="contact" label="Пиксельная антенна передаёт сообщения на телефон" fig="00 / На связи" enter />
+      <Scene name="contact" label="Сообщение уходит на телефон, приходит ответ" enter />
     </div>
   </div>
   <section class="wrap">
@@ -34,7 +34,7 @@ import { contacts } from '../data';
           <div class="result" id="result" role="status"></div>
           <div class="actions">
             <button class="btn" type="button" id="copy">Копировать</button>
-            <a class="btn contrast" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram <span class="arr">↗</span></a>
+            <a class="btn primary" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram <span class="arr">↗</span></a>
           </div>
         </div>
       </form>
