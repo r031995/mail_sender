@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-route
 import { Toaster } from 'sonner';
 import './index.css';
 import { get } from './lib/api';
+import { useTheme } from './lib/theme';
 import Layout from './components/Layout';
 import { Loading } from './components/ui';
 import { Setup, Login } from './pages/Auth';
@@ -36,6 +37,7 @@ function Gate() {
 }
 
 function App() {
+  const theme = useTheme();
   return (
     <BrowserRouter>
       <Routes>
@@ -57,7 +59,7 @@ function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-      <Toaster position="bottom-right" richColors closeButton />
+      <Toaster position="bottom-right" richColors closeButton theme={theme} />
     </BrowserRouter>
   );
 }

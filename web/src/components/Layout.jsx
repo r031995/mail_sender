@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Send, Inbox, Users, FileText, AtSign, Settings, LogOut, Search, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Send, Inbox, Users, FileText, AtSign, Settings, LogOut, Search, Menu, X, Moon, Sun } from 'lucide-react';
 import { get, post } from '../lib/api';
 import { cx, usePresence } from './ui';
+import { useTheme, setTheme } from '../lib/theme';
+
+function ThemeToggle() {
+  const t = useTheme(); const dark = t === 'dark';
+  return <button onClick={() => setTheme(dark ? 'light' : 'dark')} className="press grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink-2 hover:border-ink hover:text-ink" aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} title={dark ? 'Светлая тема' : 'Тёмная тема'}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>;
+}
 
 export const NAV = [
   ['/', 'Обзор', LayoutDashboard],
@@ -18,18 +24,18 @@ function Sidebar({ user, unread, onNavigate }) {
   const nav = useNavigate();
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2.5 px-4 pt-5 pb-6">
-        <img src="/brand/horizontal-color.svg" alt="7level" width="96" height="26" className="pixel logo-light" />
-        <img src="/brand/horizontal-dark.svg" alt="7level" width="96" height="26" className="pixel logo-dark" />
-        <span className="mt-1 text-xs font-medium text-ink-3">Рассылки</span>
+      <div className="px-4 pt-5 pb-6">
+        <img src="/brand/horizontal-color.svg" alt="7level" width="120" height="32" className="pixel logo-light" />
+        <img src="/brand/horizontal-dark.svg" alt="7level" width="120" height="32" className="pixel logo-dark" />
+        <div className="eyebrow mt-3 text-[11px]">Рассылки / Минск</div>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 px-2">
         {NAV.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} onClick={onNavigate}
-            className={({ isActive }) => cx('press flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium', isActive ? 'bg-panel-2 text-ink' : 'text-ink-2 hover:bg-panel-2/60 hover:text-ink')}>
+            className={({ isActive }) => cx('press relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm', isActive ? 'bg-panel-2 font-bold text-ink before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:bg-aqua' : 'font-medium text-ink-2 hover:bg-panel-2/60 hover:text-ink')}>
             <Icon className="size-4" />
             <span className="flex-1">{label}</span>
-            {to === '/inbox' && unread > 0 && <span className="tabular rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-white">{unread}</span>}
+            {to === '/inbox' && unread > 0 && <span className="tabular rounded-full bg-aqua px-1.5 text-[11px] font-bold leading-5 text-navy">{unread}</span>}
           </NavLink>
         ))}
       </nav>
@@ -108,6 +114,8 @@ export default function Layout({ user }) {
           <button onClick={() => setPal(true)} className="press flex h-9 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-panel-2/60 px-3 text-sm text-ink-3 hover:text-ink-2">
             <Search className="size-4" /><span className="flex-1 text-left">Поиск компаний и действий</span><kbd className="hidden rounded border border-line bg-panel px-1.5 text-[11px] sm:block">Ctrl K</kbd>
           </button>
+          <div className="flex-1" />
+          <ThemeToggle />
         </header>
         <main className="flex-1 overflow-y-auto">
           <div key={loc.pathname} className="page-in mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-8"><Outlet /></div>

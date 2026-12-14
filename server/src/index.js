@@ -13,7 +13,7 @@ import { FIELDS, OPS, countSegment, rulesToSql, audienceContactIds } from './lib
 import { stageFile, commitImport, CONTACT_FIELDS } from './lib/importer.js';
 import { legacyAvailable, importLegacy } from './lib/legacy.js';
 import { startWorker, checkInbox, materialize, audienceBreakdown, restartCampaign, sentToday, limitToday, checkUnsubToken, DEFAULT_SCHEDULE } from './worker.js';
-import { seedDefaults, seedBrand, seedLetters } from './seed.js';
+import { seedDefaults, seedBrand, seedLetters, seedDesign } from './seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LEGACY_DB = process.env.LEGACY_DB || '/legacy/mailer.db';
@@ -35,7 +35,7 @@ r.post('/setup', wrap(async (req, res) => {
   const id = Number(db.prepare('INSERT INTO users(email,name,pass_hash,role,created_at) VALUES(?,?,?,?,?)').run(email.trim().toLowerCase(), name || '', auth.hashPassword(password), 'admin', now()).lastInsertRowid);
   let legacy = null;
   if (doLegacy && legacyAvailable(LEGACY_DB)) legacy = importLegacy(LEGACY_DB);
-  seedDefaults(); seedBrand(); seedLetters();
+  seedDefaults(); seedBrand(); seedLetters(); seedDesign();
   if (!getSetting('notifyEmail')) setSetting('notifyEmail', email.trim().toLowerCase());
   auth.createSession(res, id);
   res.json({ ok: true, legacy });
@@ -372,11 +372,11 @@ const WEB = path.resolve(process.env.WEB_DIR || path.resolve(__dirname, '../../w
 // POST отписывает: это и кнопка на странице, и «отписаться в один клик» из Gmail/Яндекса (RFC 8058).
 const BRAND_PAGE = '/brand';
 const unsubPage = (title, text, { seven = 'hello', form = '' } = {}) => `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · 7level</title><link rel="icon" href="/favicon.ico"></head>
-<body style="margin:0;font:16px/1.55 Arial,Helvetica,sans-serif;background:#F4EEFC;color:#210735;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box">
-<main style="background:#fff;border-top:6px solid #500A85;padding:32px 28px;border-radius:12px;max-width:420px;width:100%;text-align:center;box-sizing:border-box">
-<img src="${BRAND_PAGE}/wordmark-color.svg" alt="7level" width="96" height="26" style="image-rendering:pixelated">
-<div style="margin:20px 0 8px"><img src="${BRAND_PAGE}/seven/${seven}.svg" alt="" width="96" height="96" style="image-rendering:pixelated"></div>
-<h1 style="font-size:22px;margin:0 0 8px;color:#500A85">${title}</h1><p style="color:#5b4a6b;margin:0">${text}</p>${form}</main></body></html>`;
+<body style="margin:0;font:16px/1.55 Arial,Helvetica,sans-serif;background:#F0F9FC;color:#091B36;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box">
+<main style="background:#fff;border:1px solid #D5E0EA;padding:32px 28px;border-radius:8px;max-width:420px;width:100%;text-align:center;box-sizing:border-box">
+<img src="${BRAND_PAGE}/horizontal-color.svg" alt="7level" width="150" height="40" style="image-rendering:pixelated">
+<div style="margin:22px 0 10px"><img src="${BRAND_PAGE}/${seven === 'hello' || seven === 'done' ? 'icon-color.svg' : 'icons/' + ({ error: 'camera', waiting: 'wifi', diagnosis: 'pc', repair: 'print' }[seven] || 'pc') + '-light.svg'}" alt="" width="64" height="64" style="image-rendering:pixelated"></div>
+<h1 style="font-size:22px;margin:0 0 8px;color:#091B36;letter-spacing:-0.5px">${title}</h1><p style="color:#354F68;margin:0">${text}</p>${form}</main></body></html>`;
 function unsubscribeForm(req, res) {
   const id = checkUnsubToken(req.params.token);
   if (!id) return res.status(404).send(unsubPage('Ссылка недействительна', 'Возможно, она устарела. Просто ответьте на письмо словами «не пишите», и мы больше не побеспокоим.', { seven: 'error' }));
@@ -384,7 +384,7 @@ function unsubscribeForm(req, res) {
   if (c?.status === 'unsubscribed') return res.send(unsubPage('Вы уже отписаны', 'Писем от 7level больше не будет.', { seven: 'done' }));
   res.send(unsubPage('Отписаться от писем 7level?', 'Нажмите кнопку, и мы больше не будем вам писать.', {
     seven: 'waiting',
-    form: `<form method="post" style="margin-top:24px"><button type="submit" style="font:600 15px Arial,sans-serif;background:#500A85;color:#fff;border:0;border-radius:4px;padding:13px 26px;cursor:pointer">Отписаться</button></form>`,
+    form: `<form method="post" style="margin-top:24px"><button type="submit" style="font:700 15px Arial,sans-serif;background:#85CED1;color:#091B36;border:0;border-radius:7px;padding:14px 24px;cursor:pointer">Отписаться</button></form>`,
   }));
 }
 function unsubscribeDo(req, res) {
@@ -414,7 +414,7 @@ if (PUBLIC_PORT) {
   unsubRoutes(pub);
   pub.use('/brand', express.static(path.join(WEB, 'brand'), { maxAge: '7d', fallthrough: false }));
   pub.get('/favicon.ico', (req, res) => res.sendFile(path.join(WEB, 'favicon.ico')));
-  pub.get('/', (req, res) => res.send(unsubPage('7level', 'Здесь находится страница отписки от писем 7level. Чтобы отписаться, откройте ссылку из письма.<br><br>Связаться с нами: <a href="https://t.me/rusminsk031" style="color:#500A85">t.me/rusminsk031</a>')));
+  pub.get('/', (req, res) => res.send(unsubPage('7level', 'Здесь находится страница отписки от писем 7level. Чтобы отписаться, откройте ссылку из письма.<br><br>Связаться с нами: <a href="https://t.me/rusminsk031" style="color:#006968">t.me/rusminsk031</a>')));
   pub.use((req, res) => res.status(404).send(unsubPage('Страница не найдена', 'Здесь только отписка от писем 7level.', { seven: 'error' })));
   pub.listen(PUBLIC_PORT, () => console.log(`mail_sender (публичная отписка): http://localhost:${PUBLIC_PORT}`));
 }
@@ -425,7 +425,7 @@ if (fs.existsSync(WEB)) {
   app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(WEB, 'index.html')));
 }
 
-applyBrandKit(); seedBrand(); seedLetters();
+applyBrandKit(); seedBrand(); seedLetters(); seedDesign();
 startWorker();
 const PORT = +(process.env.PORT || 8780);
 app.listen(PORT, () => console.log(`mail_sender: http://localhost:${PORT}`));

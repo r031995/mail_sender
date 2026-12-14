@@ -5,19 +5,22 @@ import { toast } from 'sonner';
 import { get, post } from '../lib/api';
 import { Button, Input, Field, Toggle, cx } from '../components/ui';
 
+// Экран входа в духе первого экрана сайта: светлая полоса с сеткой и рабочим столом мастера
 function Shell({ children, wide }) {
   return (
-    <div className="grid min-h-full place-items-center bg-bg p-4">
-      <div className={cx('page-in w-full', wide ? 'max-w-lg' : 'max-w-sm')}>
-        <div className="mb-6 flex items-end gap-4">
-          <img src="/brand/seven/hello.gif" alt="" width="72" height="72" className="pixel -mb-1" />
-          <div className="leading-tight">
-            <img src="/brand/wordmark-color.svg" alt="7level" width="96" height="26" className="pixel logo-light" />
-            <img src="/brand/wordmark-dark.svg" alt="7level" width="96" height="26" className="pixel logo-dark" />
-            <div className="mt-1.5 text-xs text-ink-3">Рассылки: кампании, письма и ответы</div>
+    <div className="grid min-h-full lg:grid-cols-[1fr_1.1fr]">
+      <div className="grid place-items-center p-4 sm:p-8">
+        <div className={cx('page-in w-full', wide ? 'max-w-lg' : 'max-w-sm')}>
+          <div className="mb-7">
+            <img src="/brand/horizontal-color.svg" alt="7level" width="150" height="40" className="pixel logo-light" />
+            <img src="/brand/horizontal-dark.svg" alt="7level" width="150" height="40" className="pixel logo-dark" />
+            <div className="eyebrow mt-4">Рассылки / Минск</div>
           </div>
+          <div className="rounded-xl border border-line bg-panel p-6 sm:p-8">{children}</div>
         </div>
-        <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm sm:p-8">{children}</div>
+      </div>
+      <div className="brand-art hidden items-center justify-center border-l border-line bg-panel-2 p-10 lg:flex">
+        <img src="/brand/desk.png" alt="" width="724" height="543" className="w-full max-w-[560px] dark:brightness-[.88] dark:saturate-[1.16]" />
       </div>
     </div>
   );
@@ -46,7 +49,7 @@ export function Setup() {
       <div className="mb-6 flex items-center gap-2">
         {steps.map((s, i) => (
           <div key={s} className="flex items-center gap-2">
-            <div className={cx('grid size-6 place-items-center rounded-full text-xs font-semibold transition-colors duration-200', i < step ? 'bg-emerald-500 text-white' : i === step ? 'bg-accent text-white' : 'bg-panel-2 text-ink-3')}>{i < step ? <Check className="size-3.5" /> : i + 1}</div>
+            <div className={cx('grid size-6 place-items-center rounded-full text-xs font-semibold transition-colors duration-200', i < step ? 'bg-aqua text-navy' : i === step ? 'bg-accent text-accent-ink' : 'bg-panel-2 text-ink-3')}>{i < step ? <Check className="size-3.5" /> : i + 1}</div>
             <span className={cx('text-sm', i === step ? 'font-medium' : 'text-ink-3')}>{s}</span>
             {i < steps.length - 1 && <div className="mx-1 h-px w-8 bg-line" />}
           </div>

@@ -8,17 +8,17 @@ const FONTS = [['Arial, Helvetica, sans-serif', 'Arial'], ['Helvetica, Arial, sa
 
 function BrandPreview({ b }) {
   return (
-    <div className="rounded-xl p-4" style={{ background: b.background }}>
-      <div className="mx-auto max-w-sm overflow-hidden rounded-lg bg-white shadow-sm" style={{ fontFamily: b.font, color: b.text, borderTop: `5px solid ${b.primary}` }}>
-        <div className="px-5 pt-5 pb-2 text-center"><img src={b.logoUrl || '/brand/horizontal-color.svg'} alt="" className="pixel inline-block h-7" /></div>
-        <div className="space-y-3 px-5 py-3 text-center text-[13px] leading-relaxed">
-          <img src="/brand/seven/hello.gif" alt="" width="72" height="72" className="pixel mx-auto" />
-          <div className="text-lg font-bold" style={{ color: b.primary }}>Бесплатный аудит IT</div>
-          <div className="space-y-1 text-left">{['компьютеры и ноутбуки', 'сеть и Wi-Fi', 'принтеры и кассы'].map(x => <div key={x} className="flex items-center gap-2"><span className="size-2" style={{ background: b.accent }} />{x}</div>)}</div>
-          <span className="inline-block rounded px-4 py-2 text-[13px] font-semibold text-white" style={{ background: b.primary }}>Записаться</span>
-          <p className="text-left text-xs whitespace-pre-line opacity-80">{b.signature}</p>
+    <div className="rounded-lg p-4" style={{ background: b.background }}>
+      <div className="mx-auto max-w-sm overflow-hidden rounded-lg border bg-white" style={{ fontFamily: b.font, color: b.text, borderColor: '#D5E0EA' }}>
+        <img src="/brand/email-header-color.png" alt="" className="pixel block w-full border-b" style={{ borderColor: '#D5E0EA' }} />
+        <div className="space-y-3 px-5 py-4 text-[13px] leading-relaxed">
+          <div className="flex items-center gap-2 font-mono text-[10px] font-bold tracking-widest uppercase" style={{ color: b.primary }}><span className="size-2" style={{ background: b.accent }} />IT-обслуживание / Минск</div>
+          <div className="text-lg leading-tight font-bold tracking-tight" style={{ color: b.primary }}>Час осмотра офиса за наш счёт</div>
+          <div className="grid grid-cols-2 gap-1.5">{[['pc', 'Компьютеры'], ['wifi', 'Сети и Wi-Fi'], ['print', 'Принтеры и кассы'], ['camera', 'Камеры']].map(([k, n]) => <div key={k} className="rounded-md border p-2 text-[11px] font-bold" style={{ borderColor: '#D5E0EA', background: '#F0F9FC', color: b.primary }}><img src={`/brand/icons/${k}-light.svg`} alt="" width="24" height="24" className="pixel mb-1" />{n}</div>)}</div>
+          <span className="inline-block rounded-[7px] px-4 py-2 text-[13px] font-bold" style={{ background: b.accent, color: b.primary }}>Выбрать день</span>
+          <p className="text-xs whitespace-pre-line opacity-80">{b.signature}</p>
         </div>
-        <div className="px-5 py-4 text-center text-[11px]" style={{ background: b.dark, color: '#cbb8e0' }}><img src="/brand/horizontal-dark.svg" alt="" className="pixel mx-auto mb-1.5 h-4" />{b.footer}</div>
+        <div className="px-5 py-4 text-center text-[11px]" style={{ background: b.dark, color: '#CDDDEA' }}><img src="/brand/horizontal-dark.svg" alt="" className="pixel mx-auto mb-1.5 h-5" />{b.footer}</div>
       </div>
     </div>
   );
@@ -67,13 +67,13 @@ export default function SettingsPage() {
               <Field label="Название компании"><Input value={b.companyName} onChange={e => setB({ companyName: e.target.value })} /></Field>
               <Field label="Логотип" hint="Пусто — фирменный логотип 7level из бренд-кита. Свой — ссылка на PNG в интернете (SVG почта не показывает)."><Input value={b.logoUrl || ''} onChange={e => setB({ logoUrl: e.target.value })} placeholder="Фирменный 7level" /></Field>
               <div className="grid grid-cols-5 gap-2">
-                <Field label="Контур"><Input type="color" className="h-9 w-full p-1" value={b.primary} onChange={e => setB({ primary: e.target.value })} /></Field>
-                <Field label="Акцент"><Input type="color" className="h-9 w-full p-1" value={b.accent || '#45D600'} onChange={e => setB({ accent: e.target.value })} /></Field>
+                <Field label="Основной"><Input type="color" className="h-9 w-full p-1" value={b.primary} onChange={e => setB({ primary: e.target.value })} /></Field>
+                <Field label="Акцент"><Input type="color" className="h-9 w-full p-1" value={b.accent || '#85CED1'} onChange={e => setB({ accent: e.target.value })} /></Field>
                 <Field label="Текст"><Input type="color" className="h-9 w-full p-1" value={b.text} onChange={e => setB({ text: e.target.value })} /></Field>
-                <Field label="Подвал"><Input type="color" className="h-9 w-full p-1" value={b.dark || '#210735'} onChange={e => setB({ dark: e.target.value })} /></Field>
+                <Field label="Подвал"><Input type="color" className="h-9 w-full p-1" value={b.dark || '#091B36'} onChange={e => setB({ dark: e.target.value })} /></Field>
                 <Field label="Фон"><Input type="color" className="h-9 w-full p-1" value={b.background} onChange={e => setB({ background: e.target.value })} /></Field>
               </div>
-              <Button size="sm" variant="ghost" onClick={() => setB({ logoUrl: '', primary: '#500A85', accent: '#45D600', text: '#210735', dark: '#210735', background: '#F4EEFC', font: 'Arial, Helvetica, sans-serif' })}>Вернуть фирменный стиль 7level</Button>
+              <Button size="sm" variant="ghost" onClick={() => setB({ logoUrl: '', primary: '#091B36', accent: '#85CED1', text: '#354F68', dark: '#091B36', background: '#F0F9FC', font: 'Arial, Helvetica, sans-serif' })}>Вернуть цвета из гайдбука 7level</Button>
               <Field label="Шрифт"><Select value={b.font} onChange={e => setB({ font: e.target.value })}>{FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></Field>
               <Field label="Подпись" hint="Подставляется вместо {{signature}} и в блок «Подпись»"><Textarea rows={5} value={b.signature} onChange={e => setB({ signature: e.target.value })} /></Field>
               <Field label="Подвал письма"><Textarea rows={2} value={b.footer} onChange={e => setB({ footer: e.target.value })} /></Field>

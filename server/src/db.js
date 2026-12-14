@@ -80,7 +80,7 @@ export function tx(fn) {
 
 const SETTING_DEFAULTS = {
   brand: {
-    companyName: '7level', logoUrl: '', primary: '#500A85', accent: '#45D600', dark: '#210735', text: '#210735', background: '#F4EEFC', font: 'Arial, Helvetica, sans-serif',
+    companyName: '7level', logoUrl: '', primary: '#091B36', accent: '#85CED1', dark: '#091B36', text: '#354F68', background: '#F0F9FC', font: 'Arial, Helvetica, sans-serif',
     signature: 'С уважением,\nРуслан Гимранов\nIT-компания 7level\nТел. и Viber: +375 25 773-81-13\nTelegram: t.me/rusminsk031',
     footer: '7level · Минск · t.me/rusminsk031',
   },
@@ -100,8 +100,9 @@ export function getSetting(key) {
 export function applyBrandKit() {
   const r = db.prepare(`SELECT value FROM settings WHERE key='brand'`).get(); if (!r) return;
   const b = J(r.value, {});
-  if (!b.primary || b.primary.toLowerCase() === '#2563eb') {
-    setSetting('brand', { ...b, primary: '#500A85', accent: '#45D600', dark: '#210735', text: '#210735', background: '#F4EEFC' });
+  // Старые цвета (синий по умолчанию, фиолетовый бренд-кит) меняем на гайдбук 7level: ночной синий + Aqua Splash
+  if (!b.primary || ['#2563eb', '#500a85'].includes(b.primary.toLowerCase())) {
+    setSetting('brand', { ...b, primary: '#091B36', accent: '#85CED1', dark: '#091B36', text: '#354F68', background: '#F0F9FC' });
   }
 }
 export function setSetting(key, value) {

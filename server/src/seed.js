@@ -1,5 +1,5 @@
 import { db, now, getSetting, setSetting } from './db.js';
-import { PLAIN_LETTERS } from './letters.js';
+import { PLAIN_LETTERS, HTML_LETTERS } from './letters.js';
 
 const HTML_BLOCKS = [
   { id: 'b1', type: 'header', align: 'center', logo: 'wordmark' },
@@ -16,7 +16,7 @@ export function seedDefaults() {
   if (!db.prepare(`SELECT COUNT(*) n FROM templates WHERE format='plain'`).get().n)
     for (const l of PLAIN_LETTERS) ins.run(l.name, 'plain', l.subjects, l.body, '[]', now(), now());
   if (db.prepare(`SELECT COUNT(*) n FROM templates WHERE format='html'`).get().n) return;
-  ins.run('Письмо 7level с Севеном', 'html', 'Компьютеры и сеть в вашем офисе', '', JSON.stringify(HTML_BLOCKS), now(), now());
+  for (const l of HTML_LETTERS) ins.run(l.name, 'html', l.subjects, '', JSON.stringify(l.blocks), now(), now());
 }
 
 // Один раз добавляет фирменный шаблон в уже работающую базу
@@ -34,4 +34,13 @@ export function seedLetters() {
   const has = db.prepare('SELECT 1 FROM templates WHERE name=?');
   for (const l of PLAIN_LETTERS) if (!has.get(l.name)) ins.run(l.name, 'plain', l.subjects, l.body, '[]', now(), now());
   setSetting('seed_letters_v2', true);
+}
+
+// Один раз добавляет письма с дизайном по новому гайдбуку (v3)
+export function seedDesign() {
+  if (getSetting('seed_letters_v3')) return;
+  const ins = db.prepare('INSERT INTO templates(name,format,subjects,body_text,blocks,created_at,updated_at) VALUES(?,?,?,?,?,?,?)');
+  const has = db.prepare('SELECT 1 FROM templates WHERE name=?');
+  for (const l of HTML_LETTERS) if (!has.get(l.name)) ins.run(l.name, 'html', l.subjects, '', JSON.stringify(l.blocks), now(), now());
+  setSetting('seed_letters_v3', true);
 }

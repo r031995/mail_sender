@@ -3,9 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#210735" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563eb'/><path d='M8 11l8 6 8-6M8 11h16v11H8z' stroke='white' stroke-width='2' fill='none' stroke-linejoin='round'/></svg>" />
+    <meta name="theme-color" content="#091B36" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
     <title>Рассылки 7level</title>
+    <script>
+      // Тема до первой отрисовки: сохранённый выбор, иначе системная
+      (function () { var t; try { t = localStorage.getItem('7level-theme'); } catch (e) {}
+        document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
