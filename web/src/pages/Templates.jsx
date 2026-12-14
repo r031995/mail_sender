@@ -15,7 +15,7 @@ export default function Templates() {
           <Button icon={AlignLeft} onClick={() => nav('/templates/new?format=plain')}>Простое письмо</Button>
           <Button variant="primary" icon={LayoutTemplate} onClick={() => nav('/templates/new?format=html')}>Письмо с дизайном</Button>
         </>} />
-      {!data.length ? <Card><Empty icon={FileText} title="Писем пока нет" action={<Link to="/templates/new"><Button variant="primary" icon={Plus}>Создать</Button></Link>} /></Card> : (
+      {!data.length ? <Card><Empty seven="repair" title="Писем пока нет" action={<Link to="/templates/new"><Button variant="primary" icon={Plus}>Создать</Button></Link>} /></Card> : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data.map(t => (
             <Card key={t.id} className="row-hover group flex cursor-pointer flex-col p-4" onClick={() => nav(`/templates/${t.id}`)}>

@@ -80,10 +80,14 @@ export function Stat({ label, value, sub, tone }) {
   );
 }
 
-export function Empty({ icon: Icon, title, text, action }) {
+export function Seven({ state = 'hello', size = 64, className }) {
+  return <img src={`/brand/seven/${state}.svg`} alt="" width={size} height={size} className={cx('pixel select-none', className)} draggable={false} />;
+}
+
+export function Empty({ icon: Icon, seven, title, text, action }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      {Icon && <div className="mb-4 grid size-11 place-items-center rounded-xl bg-panel-2 text-ink-2"><Icon className="size-5" /></div>}
+      {seven ? <Seven state={seven} size={72} className="mb-3" /> : Icon && <div className="mb-4 grid size-11 place-items-center rounded-xl bg-panel-2 text-ink-2"><Icon className="size-5" /></div>}
       <div className="text-[15px] font-semibold">{title}</div>
       {text && <p className="mt-1 max-w-sm text-sm text-ink-2">{text}</p>}
       {action && <div className="mt-5">{action}</div>}

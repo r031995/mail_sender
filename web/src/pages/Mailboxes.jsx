@@ -73,7 +73,7 @@ export default function Mailboxes() {
   return (
     <>
       <PageHeader title="Почтовые ящики" sub="С каких адресов уходят письма. Нагрузка распределяется между ними." actions={<Button variant="primary" icon={Plus} onClick={() => setEdit({})}>Подключить ящик</Button>} />
-      {!data.items.length ? <Card><Empty icon={AtSign} title="Ящиков пока нет" text="Подключите Gmail, Яндекс или Mail.ru через пароль приложения." action={<Button variant="primary" icon={Plus} onClick={() => setEdit({})}>Подключить</Button>} /></Card> : (
+      {!data.items.length ? <Card><Empty seven="hello" title="Ящиков пока нет" text="Подключите Gmail, Яндекс или Mail.ru через пароль приложения." action={<Button variant="primary" icon={Plus} onClick={() => setEdit({})}>Подключить</Button>} /></Card> : (
         <div className="grid gap-3 lg:grid-cols-2">
           {data.items.map(m => {
             const ok = m.health === 'ok' && !m.last_error;

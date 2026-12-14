@@ -13,22 +13,24 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f6; --line: #e5e7eb;
-  --ink: #0f172a; --ink-2: #475569; --ink-3: #94a3b8;
-  --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #eff4ff;
+  /* Фирменные цвета 7level: контур #500A85, индикатор #45D600, тёмный фон #210735 */
+  --bg: #f7f4fb; --panel: #ffffff; --panel-2: #f2edf8; --line: #e7e0ef;
+  --ink: #210735; --ink-2: #5b4a6b; --ink-3: #9a8ca8;
+  --accent: #500A85; --accent-ink: #ffffff; --accent-soft: #f4eefc; --signal: #45D600;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b0d12; --panel: #12151c; --panel-2: #191d26; --line: #252a35;
-    --ink: #e8ebf1; --ink-2: #a2abbb; --ink-3: #6b7486;
-    --accent: #4f83ff; --accent-ink: #ffffff; --accent-soft: #172341;
+    --bg: #140421; --panel: #1c0a2c; --panel-2: #251236; --line: #33204a;
+    --ink: #f1eaf8; --ink-2: #bba9cc; --ink-3: #7f6c93;
+    --accent: #a56ae0; --accent-ink: #ffffff; --accent-soft: #2e1745;
     color-scheme: dark;
   }
 }
@@ -68,3 +70,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 @media (hover: hover) and (pointer: fine) {
   .row-hover:hover { background: var(--panel-2); }
 }
+
+.pixel { image-rendering: pixelated; }
+.logo-dark { display: none; }
+@media (prefers-color-scheme: dark) { .logo-light { display: none; } .logo-dark { display: inline-block; } }

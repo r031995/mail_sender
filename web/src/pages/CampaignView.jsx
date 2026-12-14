@@ -34,7 +34,7 @@ function Recipients({ id }) {
     <Card>
       <CardHeader title="Получатели" actions={<div className="hidden md:block"><Tabs value={status} onChange={v => { setStatus(v); setPage(1); }} items={tabs} /></div>} />
       <div className="px-3 py-2 md:hidden"><Tabs value={status} onChange={v => { setStatus(v); setPage(1); }} items={tabs.slice(0, 4)} /></div>
-      {loading ? <Loading /> : !data.items.length ? <Empty title="Пусто" text="Здесь пока никого нет." /> : (
+      {loading ? <Loading /> : !data.items.length ? <Empty seven="waiting" title="Пусто" text="Здесь пока никого нет." /> : (
         <div>
           {data.items.map(e => {
             const st = e.status === 'active' && e.step === 0 ? ['Ждёт', 'gray'] : e.status === 'active' ? [`Шаг ${e.step + 1}`, 'violet'] : ENROLL_STATUS[e.status] || [e.status, 'gray'];

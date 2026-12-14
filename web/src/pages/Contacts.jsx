@@ -313,7 +313,7 @@ export default function Contacts() {
 
           <Card className="overflow-hidden">
             {loading && !data ? <Loading /> : !data.items.length ? (
-              <Empty icon={Users} title={qd || filter.status ? 'Ничего не найдено' : 'Контактов пока нет'} text="Загрузите Excel или CSV со списком компаний." action={<Button variant="primary" icon={Upload} onClick={() => setSp({ import: '1' })}>Импортировать</Button>} />
+              <Empty seven="diagnosis" title={qd || filter.status ? 'Ничего не найдено' : 'Контактов пока нет'} text="Загрузите Excel или CSV со списком компаний." action={<Button variant="primary" icon={Upload} onClick={() => setSp({ import: '1' })}>Импортировать</Button>} />
             ) : (
               <>
                 <div className="hidden grid-cols-[32px_1.4fr_1fr_130px_110px] gap-3 border-b border-line px-4 py-2.5 text-xs font-medium text-ink-3 md:grid">

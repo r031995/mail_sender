@@ -9,9 +9,13 @@ function Shell({ children, wide }) {
   return (
     <div className="grid min-h-full place-items-center bg-bg p-4">
       <div className={cx('page-in w-full', wide ? 'max-w-lg' : 'max-w-sm')}>
-        <div className="mb-8 flex items-center gap-2.5">
-          <div className="grid size-9 place-items-center rounded-xl bg-accent font-bold text-white">7</div>
-          <div className="leading-tight"><div className="font-semibold">Рассылки 7level</div><div className="text-xs text-ink-3">Кампании, письма и ответы в одном месте</div></div>
+        <div className="mb-6 flex items-end gap-4">
+          <img src="/brand/seven/hello.gif" alt="" width="72" height="72" className="pixel -mb-1" />
+          <div className="leading-tight">
+            <img src="/brand/wordmark-color.svg" alt="7level" width="96" height="26" className="pixel logo-light" />
+            <img src="/brand/wordmark-dark.svg" alt="7level" width="96" height="26" className="pixel logo-dark" />
+            <div className="mt-1.5 text-xs text-ink-3">Рассылки: кампании, письма и ответы</div>
+          </div>
         </div>
         <div className="rounded-2xl border border-line bg-panel p-6 shadow-sm sm:p-8">{children}</div>
       </div>

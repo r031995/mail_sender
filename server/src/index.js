@@ -4,7 +4,7 @@ import multer from 'multer';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { db, now, J, tx, getSetting, setSetting, logEvent } from './db.js';
+import { db, now, J, tx, getSetting, setSetting, logEvent, applyBrandKit } from './db.js';
 import * as auth from './lib/auth.js';
 import { PRESETS, presetFor, testMailbox, sendRaw, telegram, telegramFindChat } from './lib/mail.js';
 import { renderTemplate } from './lib/render.js';
@@ -13,7 +13,7 @@ import { FIELDS, OPS, countSegment, rulesToSql, audienceContactIds } from './lib
 import { stageFile, commitImport, CONTACT_FIELDS } from './lib/importer.js';
 import { legacyAvailable, importLegacy } from './lib/legacy.js';
 import { startWorker, checkInbox, materialize, sentToday, limitToday, checkUnsubToken, DEFAULT_SCHEDULE } from './worker.js';
-import { seedDefaults } from './seed.js';
+import { seedDefaults, seedBrand } from './seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LEGACY_DB = process.env.LEGACY_DB || '/legacy/mailer.db';
@@ -35,7 +35,7 @@ r.post('/setup', wrap(async (req, res) => {
   const id = Number(db.prepare('INSERT INTO users(email,name,pass_hash,role,created_at) VALUES(?,?,?,?,?)').run(email.trim().toLowerCase(), name || '', auth.hashPassword(password), 'admin', now()).lastInsertRowid);
   let legacy = null;
   if (doLegacy && legacyAvailable(LEGACY_DB)) legacy = importLegacy(LEGACY_DB);
-  seedDefaults();
+  seedDefaults(); seedBrand();
   if (!getSetting('notifyEmail')) setSetting('notifyEmail', email.trim().toLowerCase());
   auth.createSession(res, id);
   res.json({ ok: true, legacy });
@@ -376,6 +376,7 @@ if (fs.existsSync(WEB)) {
   app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(WEB, 'index.html')));
 }
 
+applyBrandKit(); seedBrand();
 startWorker();
 const PORT = +(process.env.PORT || 8780);
 app.listen(PORT, () => console.log(`mail_sender: http://localhost:${PORT}`));

@@ -9,15 +9,16 @@ const FONTS = [['Arial, Helvetica, sans-serif', 'Arial'], ['Helvetica, Arial, sa
 function BrandPreview({ b }) {
   return (
     <div className="rounded-xl p-4" style={{ background: b.background }}>
-      <div className="mx-auto max-w-sm overflow-hidden rounded-lg bg-white shadow-sm" style={{ fontFamily: b.font, color: b.text }}>
-        <div className="border-b border-neutral-100 px-5 py-4">{b.logoUrl ? <img src={b.logoUrl} alt="" className="h-7" /> : <span className="text-lg font-bold" style={{ color: b.primary }}>{b.companyName}</span>}</div>
-        <div className="space-y-3 px-5 py-4 text-[13px] leading-relaxed">
-          <div className="text-lg font-bold">Бесплатный аудит IT</div>
-          <p>Проверим компьютеры, сеть и видеонаблюдение за час.</p>
-          <span className="inline-block rounded-md px-4 py-2 text-[13px] font-semibold text-white" style={{ background: b.primary }}>Записаться</span>
-          <p className="text-xs whitespace-pre-line opacity-80">{b.signature}</p>
+      <div className="mx-auto max-w-sm overflow-hidden rounded-lg bg-white shadow-sm" style={{ fontFamily: b.font, color: b.text, borderTop: `5px solid ${b.primary}` }}>
+        <div className="px-5 pt-5 pb-2 text-center"><img src={b.logoUrl || '/brand/horizontal-color.svg'} alt="" className="pixel inline-block h-7" /></div>
+        <div className="space-y-3 px-5 py-3 text-center text-[13px] leading-relaxed">
+          <img src="/brand/seven/hello.gif" alt="" width="72" height="72" className="pixel mx-auto" />
+          <div className="text-lg font-bold" style={{ color: b.primary }}>Бесплатный аудит IT</div>
+          <div className="space-y-1 text-left">{['компьютеры и ноутбуки', 'сеть и Wi-Fi', 'принтеры и кассы'].map(x => <div key={x} className="flex items-center gap-2"><span className="size-2" style={{ background: b.accent }} />{x}</div>)}</div>
+          <span className="inline-block rounded px-4 py-2 text-[13px] font-semibold text-white" style={{ background: b.primary }}>Записаться</span>
+          <p className="text-left text-xs whitespace-pre-line opacity-80">{b.signature}</p>
         </div>
-        <div className="bg-neutral-50 px-5 py-3 text-center text-[11px] text-neutral-500">{b.footer}</div>
+        <div className="px-5 py-4 text-center text-[11px]" style={{ background: b.dark, color: '#cbb8e0' }}><img src="/brand/horizontal-dark.svg" alt="" className="pixel mx-auto mb-1.5 h-4" />{b.footer}</div>
       </div>
     </div>
   );
@@ -64,12 +65,15 @@ export default function SettingsPage() {
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-4">
               <Field label="Название компании"><Input value={b.companyName} onChange={e => setB({ companyName: e.target.value })} /></Field>
-              <Field label="Логотип" hint="Ссылка на PNG или SVG в интернете, высота около 36 px"><Input value={b.logoUrl || ''} onChange={e => setB({ logoUrl: e.target.value })} placeholder="https://7level.by/logo.png" /></Field>
-              <div className="grid grid-cols-3 gap-3">
-                <Field label="Основной"><Input type="color" className="h-9 p-1" value={b.primary} onChange={e => setB({ primary: e.target.value })} /></Field>
-                <Field label="Текст"><Input type="color" className="h-9 p-1" value={b.text} onChange={e => setB({ text: e.target.value })} /></Field>
-                <Field label="Фон"><Input type="color" className="h-9 p-1" value={b.background} onChange={e => setB({ background: e.target.value })} /></Field>
+              <Field label="Логотип" hint="Пусто — фирменный логотип 7level из бренд-кита. Свой — ссылка на PNG в интернете (SVG почта не показывает)."><Input value={b.logoUrl || ''} onChange={e => setB({ logoUrl: e.target.value })} placeholder="Фирменный 7level" /></Field>
+              <div className="grid grid-cols-5 gap-2">
+                <Field label="Контур"><Input type="color" className="h-9 w-full p-1" value={b.primary} onChange={e => setB({ primary: e.target.value })} /></Field>
+                <Field label="Акцент"><Input type="color" className="h-9 w-full p-1" value={b.accent || '#45D600'} onChange={e => setB({ accent: e.target.value })} /></Field>
+                <Field label="Текст"><Input type="color" className="h-9 w-full p-1" value={b.text} onChange={e => setB({ text: e.target.value })} /></Field>
+                <Field label="Подвал"><Input type="color" className="h-9 w-full p-1" value={b.dark || '#210735'} onChange={e => setB({ dark: e.target.value })} /></Field>
+                <Field label="Фон"><Input type="color" className="h-9 w-full p-1" value={b.background} onChange={e => setB({ background: e.target.value })} /></Field>
               </div>
+              <Button size="sm" variant="ghost" onClick={() => setB({ logoUrl: '', primary: '#500A85', accent: '#45D600', text: '#210735', dark: '#210735', background: '#F4EEFC', font: 'Arial, Helvetica, sans-serif' })}>Вернуть фирменный стиль 7level</Button>
               <Field label="Шрифт"><Select value={b.font} onChange={e => setB({ font: e.target.value })}>{FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Select></Field>
               <Field label="Подпись" hint="Подставляется вместо {{signature}} и в блок «Подпись»"><Textarea rows={5} value={b.signature} onChange={e => setB({ signature: e.target.value })} /></Field>
               <Field label="Подвал письма"><Textarea rows={2} value={b.footer} onChange={e => setB({ footer: e.target.value })} /></Field>

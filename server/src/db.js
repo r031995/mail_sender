@@ -80,7 +80,7 @@ export function tx(fn) {
 
 const SETTING_DEFAULTS = {
   brand: {
-    companyName: '7level', logoUrl: '', primary: '#2563eb', text: '#111827', background: '#f4f5f7', font: 'Arial, Helvetica, sans-serif',
+    companyName: '7level', logoUrl: '', primary: '#500A85', accent: '#45D600', dark: '#210735', text: '#210735', background: '#F4EEFC', font: 'Arial, Helvetica, sans-serif',
     signature: 'С уважением,\nРуслан Гимранов\n7level, 7level.by\nТел. и Viber: +375 25 773-81-13\nTelegram: t.me/rusminsk031',
     footer: '7level · Минск · 7level.by',
   },
@@ -95,6 +95,14 @@ export function getSetting(key) {
   const def = SETTING_DEFAULTS[key];
   const v = r ? J(r.value, def) : def;
   return def && typeof def === 'object' && !Array.isArray(def) ? { ...def, ...v } : v;
+}
+// Переход на фирменный стиль 7level: старые цвета по умолчанию заменяем фирменными
+export function applyBrandKit() {
+  const r = db.prepare(`SELECT value FROM settings WHERE key='brand'`).get(); if (!r) return;
+  const b = J(r.value, {});
+  if (!b.primary || b.primary.toLowerCase() === '#2563eb') {
+    setSetting('brand', { ...b, primary: '#500A85', accent: '#45D600', dark: '#210735', text: '#210735', background: '#F4EEFC' });
+  }
 }
 export function setSetting(key, value) {
   db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(value));

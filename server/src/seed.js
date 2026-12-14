@@ -1,4 +1,4 @@
-import { db, now } from './db.js';
+import { db, now, getSetting, setSetting } from './db.js';
 
 const COLD = `{Здравствуйте!|Добрый день!}
 
@@ -31,10 +31,11 @@ const FOLLOW = `{Здравствуйте ещё раз!|Добрый день �
 {{signature}}`;
 
 const HTML_BLOCKS = [
-  { id: 'b1', type: 'header' },
-  { id: 'b2', type: 'heading', text: 'Бесплатный аудит IT для {{company|вашего офиса}}' },
+  { id: 'b1', type: 'header', align: 'center', logo: 'wordmark' },
+  { id: 'b0', type: 'seven', state: 'hello', align: 'center', width: 120 },
+  { id: 'b2', type: 'heading', align: 'center', text: 'Бесплатный аудит IT для {{company|вашего офиса}}' },
   { id: 'b3', type: 'text', text: 'Здравствуйте!\n\nПроверим компьютеры, сеть, принтеры и видеонаблюдение за час. После визита вы получите письменный список рисков и рекомендаций.\n\n• компьютеры и ноутбуки\n• сеть и Wi-Fi\n• принтеры, МФУ и кассы\n• видеонаблюдение' },
-  { id: 'b4', type: 'button', label: 'Записаться на аудит', url: 'https://t.me/rusminsk031' },
+  { id: 'b4', type: 'button', align: 'center', label: 'Записаться на аудит', url: 'https://t.me/rusminsk031' },
   { id: 'b5', type: 'signature' },
   { id: 'b6', type: 'footer' },
 ];
@@ -47,5 +48,13 @@ export function seedDefaults() {
     ins.run('Напоминание через 5 дней', 'plain', subj, FOLLOW, '[]', now(), now());
   }
   if (db.prepare(`SELECT COUNT(*) n FROM templates WHERE format='html'`).get().n) return;
-  ins.run('Красивое письмо 7level (пример)', 'html', 'Бесплатный аудит IT для вашего офиса', '', JSON.stringify(HTML_BLOCKS), now(), now());
+  ins.run('Письмо 7level с Севеном', 'html', 'Бесплатный аудит IT для вашего офиса', '', JSON.stringify(HTML_BLOCKS), now(), now());
+}
+
+// Один раз добавляет фирменный шаблон в уже работающую базу
+export function seedBrand() {
+  if (getSetting('seed_brand_v1') || !db.prepare('SELECT 1 FROM users LIMIT 1').get()) return;
+  if (!db.prepare(`SELECT 1 FROM templates WHERE name='Письмо 7level с Севеном'`).get())
+    db.prepare('INSERT INTO templates(name,format,subjects,body_text,blocks,created_at,updated_at) VALUES(?,?,?,?,?,?,?)').run('Письмо 7level с Севеном', 'html', 'Бесплатный аудит IT для вашего офиса', '', JSON.stringify(HTML_BLOCKS), now(), now());
+  setSetting('seed_brand_v1', true);
 }

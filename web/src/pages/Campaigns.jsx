@@ -12,7 +12,7 @@ export default function Campaigns() {
   return (
     <>
       <PageHeader title="Кампании" sub="Кому, какие письма, с каких ящиков и когда" actions={<Link to="/campaigns/new"><Button variant="primary" icon={Plus}>Новая кампания</Button></Link>} />
-      {!data.length ? <Card><Empty icon={Send} title="Кампаний пока нет" text="Кампания — это аудитория, цепочка писем и расписание. Создайте первую." action={<Link to="/campaigns/new"><Button variant="primary" icon={Plus}>Создать кампанию</Button></Link>} /></Card> : (
+      {!data.length ? <Card><Empty seven="hello" title="Кампаний пока нет" text="Кампания — это аудитория, цепочка писем и расписание. Создайте первую." action={<Link to="/campaigns/new"><Button variant="primary" icon={Plus}>Создать кампанию</Button></Link>} /></Card> : (
         <Card className="overflow-hidden">
           <div className="hidden grid-cols-[1fr_120px_200px_90px_90px_40px] gap-4 border-b border-line px-5 py-2.5 text-xs font-medium text-ink-3 md:grid">
             <span>Кампания</span><span>Статус</span><span>Прогресс</span><span className="text-right">Ответили</span><span className="text-right">Отклик</span><span />

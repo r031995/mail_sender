@@ -19,8 +19,9 @@ function Sidebar({ user, unread, onNavigate }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pt-5 pb-6">
-        <div className="grid size-8 place-items-center rounded-lg bg-accent text-sm font-bold text-white">7</div>
-        <div className="leading-tight"><div className="text-sm font-semibold">Рассылки</div><div className="text-xs text-ink-3">7level</div></div>
+        <img src="/brand/horizontal-color.svg" alt="7level" width="96" height="26" className="pixel logo-light" />
+        <img src="/brand/horizontal-dark.svg" alt="7level" width="96" height="26" className="pixel logo-dark" />
+        <span className="mt-1 text-xs font-medium text-ink-3">Рассылки</span>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 px-2">
         {NAV.map(([to, label, Icon]) => (

@@ -102,7 +102,7 @@ export default function InboxPage() {
       </div>
       <Card className="grid h-[calc(100dvh-230px)] min-h-[480px] overflow-hidden lg:grid-cols-[380px_1fr]">
         <div className={cx('overflow-y-auto border-line lg:border-r', open && 'hidden lg:block')}>
-          {loading && !data ? <Loading /> : !data.items.length ? <Empty icon={InboxIcon} title="Писем нет" text="Ответы клиентов появятся здесь. Почта проверяется автоматически." /> : data.items.map(i => (
+          {loading && !data ? <Loading /> : !data.items.length ? <Empty seven="waiting" title="Писем нет" text="Ответы клиентов появятся здесь. Почта проверяется автоматически." /> : data.items.map(i => (
             <button key={i.id} onClick={() => select(i)} className={cx('row-hover block w-full border-b border-line px-4 py-3 text-left', open?.id === i.id && 'bg-accent-soft')}>
               <div className="flex items-center justify-between gap-2">
                 <span className={cx('flex min-w-0 items-center gap-2 truncate text-sm', !i.is_read && 'font-semibold')}>{!i.is_read && <span className="size-2 shrink-0 rounded-full bg-accent" />}<span className="truncate">{i.company || i.email}</span></span>

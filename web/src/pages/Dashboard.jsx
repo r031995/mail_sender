@@ -66,7 +66,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{c.name}</span><Badge tone={CAMPAIGN_STATUS[c.status][1]} dot>{CAMPAIGN_STATUS[c.status][0]}</Badge></div>
               <div className="mt-2 flex items-center gap-3"><Progress value={c.total ? c.contacted / c.total : 0} className="flex-1" /><span className="tabular text-xs text-ink-2">{fmt.n(c.contacted)} из {fmt.n(c.total)}</span></div>
               <div className="mt-1.5 text-xs text-ink-3 tabular">Ответили {c.replied} · отклик {fmt.pct(c.replyRate)}</div>
-            </Link>))}</div> : <Empty icon={Send} title="Нет активных кампаний" text="Создайте кампанию: выберите, кому писать, какие письма и с каких ящиков." action={<Link to="/campaigns/new"><Button variant="primary" size="sm" icon={Plus}>Создать</Button></Link>} />}
+            </Link>))}</div> : <Empty seven="hello" title="Нет активных кампаний" text="Создайте кампанию: выберите, кому писать, какие письма и с каких ящиков." action={<Link to="/campaigns/new"><Button variant="primary" size="sm" icon={Plus}>Создать</Button></Link>} />}
         </Card>
         <Card>
           <CardHeader title="Последние ответы" actions={<Link to="/inbox" className="text-[13px] text-accent">Входящие</Link>} />
@@ -74,7 +74,7 @@ export default function Dashboard() {
             <Link key={r.id} to={`/inbox?open=${r.id}`} className="row-hover block px-5 py-3.5">
               <div className="flex items-center gap-2"><span className={cx('truncate text-sm', !r.is_read && 'font-semibold')}>{r.company || r.email}</span>{r.label && <Badge tone={LABELS[r.label]?.[1]}>{LABELS[r.label]?.[0]}</Badge>}<span className="ml-auto shrink-0 text-xs text-ink-3">{fmt.ago(r.at)}</span></div>
               <p className="mt-1 line-clamp-2 text-[13px] text-ink-2">{r.body}</p>
-            </Link>))}</div> : <Empty icon={InboxIcon} title="Ответов пока нет" text="Как только кто-то ответит, письмо появится здесь и придёт уведомление в Telegram." />}
+            </Link>))}</div> : <Empty seven="waiting" title="Ответов пока нет" text="Как только кто-то ответит, письмо появится здесь и придёт уведомление в Telegram." />}
         </Card>
       </div>
     </>

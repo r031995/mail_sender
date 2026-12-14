@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Save, Send, Monitor, Smartphone, GripVertical, Trash2, ChevronUp, ChevronDown, Plus, Image, Type, Heading, MousePointerClick, Minus, MoveVertical, PenLine, PanelTop, PanelBottom, ShieldCheck, AlertTriangle, Info, Braces } from 'lucide-react';
+import { ArrowLeft, Save, Send, Monitor, Smartphone, GripVertical, Trash2, ChevronUp, ChevronDown, Plus, Image, Type, Heading, MousePointerClick, Minus, MoveVertical, PenLine, PanelTop, PanelBottom, ShieldCheck, AlertTriangle, Info, Braces, Smile } from 'lucide-react';
 import { toast } from 'sonner';
 import { get, post, put } from '../lib/api';
-import { Card, CardHeader, Button, Input, Textarea, Select, Field, Modal, Loading, PageHeader, Badge, Tabs, cx } from '../components/ui';
+import { Card, CardHeader, Button, Input, Textarea, Select, Field, Modal, Loading, PageHeader, Badge, Tabs, Toggle, Seven, cx } from '../components/ui';
 
 const BLOCKS = {
   header: { label: 'Шапка с логотипом', icon: PanelTop, make: () => ({}) },
+  seven: { label: 'Севен', icon: Smile, make: () => ({ state: 'hello', align: 'center', width: 120 }) },
   heading: { label: 'Заголовок', icon: Heading, make: () => ({ text: 'Заголовок письма' }) },
   text: { label: 'Текст', icon: Type, make: () => ({ text: 'Текст письма. **Жирный**, [ссылка](https://7level.by), строки с • станут списком.' }) },
   button: { label: 'Кнопка', icon: MousePointerClick, make: () => ({ label: 'Написать в Telegram', url: 'https://t.me/rusminsk031' }) },
@@ -16,6 +17,7 @@ const BLOCKS = {
   signature: { label: 'Подпись', icon: PenLine, make: () => ({}) },
   footer: { label: 'Подвал', icon: PanelBottom, make: () => ({}) },
 };
+const SEVEN = [['hello', 'Приветствие'], ['diagnosis', 'Диагностика'], ['repair', 'Ремонт'], ['waiting', 'Ожидание'], ['done', 'Готово'], ['error', 'Ошибка']];
 const uid = () => Math.random().toString(36).slice(2, 9);
 const VARS = [['{{company}}', 'название компании'], ['{{company|вашей компании}}', 'с запасным текстом, если пусто'], ['{{type}}', 'тип бизнеса'], ['{{district}}', 'район'], ['{{name}}', 'контактное лицо'], ['{{signature}}', 'подпись из настроек'], ['{Здравствуйте|Добрый день}', 'случайный вариант'], ['[[shuffle]] … [[/shuffle]]', 'перемешать строки списка']];
 
@@ -23,10 +25,27 @@ function BlockEditor({ b, onChange }) {
   const set = p => onChange({ ...b, ...p });
   const align = <Field label="Выравнивание"><Select value={b.align || 'left'} onChange={e => set({ align: e.target.value })}><option value="left">Слева</option><option value="center">По центру</option></Select></Field>;
   switch (b.type) {
-    case 'header': return <div className="grid gap-3 sm:grid-cols-2"><Field label="Логотип (ссылка на картинку)" hint="Пусто — берётся из бренда или пишется название"><Input value={b.logoUrl || ''} onChange={e => set({ logoUrl: e.target.value })} placeholder="https://…/logo.png" /></Field>{align}</div>;
+    case 'header': return <div className="grid gap-3 sm:grid-cols-2"><Field label="Логотип"><Select value={b.logo || 'horizontal'} onChange={e => set({ logo: e.target.value })}><option value="horizontal">Севен и надпись 7level</option><option value="wordmark">Только надпись (если ниже есть Севен)</option></Select></Field><Field label="Свой логотип (ссылка)" hint="Пусто — фирменный логотип 7level"><Input value={b.logoUrl || ''} onChange={e => set({ logoUrl: e.target.value })} placeholder="https://…/logo.png" /></Field>{align}</div>;
+    case 'seven': return (
+      <div className="space-y-3">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {SEVEN.map(([k, n]) => (
+            <button key={k} type="button" onClick={() => set({ state: k })} className={cx('press flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px]', (b.state || 'hello') === k ? 'border-accent bg-accent-soft text-ink' : 'border-line text-ink-2 hover:border-ink-3')}>
+              <Seven state={k} size={40} />{n}
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Размер"><Select value={b.width || 120} onChange={e => set({ width: +e.target.value })}><option value={80}>Маленький</option><option value={120}>Средний</option><option value={160}>Крупный</option></Select></Field>
+          {align}
+          <Field label="Подпись под Севеном"><Input value={b.caption || ''} onChange={e => set({ caption: e.target.value })} placeholder="Например, Готово!" /></Field>
+        </div>
+        <Toggle checked={b.animated !== false} onChange={v => set({ animated: v })} label="Анимация (GIF)" />
+      </div>
+    );
     case 'heading': return <div className="space-y-3"><Input value={b.text} onChange={e => set({ text: e.target.value })} /><div className="grid gap-3 sm:grid-cols-2"><Field label="Размер"><Select value={b.size || 24} onChange={e => set({ size: +e.target.value })}><option value={20}>Средний</option><option value={24}>Крупный</option><option value={30}>Очень крупный</option></Select></Field>{align}</div></div>;
     case 'text': return <Textarea rows={Math.min(14, Math.max(4, (b.text || '').split('\n').length + 1))} value={b.text} onChange={e => set({ text: e.target.value })} />;
-    case 'button': return <div className="grid gap-3 sm:grid-cols-2"><Field label="Текст кнопки"><Input value={b.label} onChange={e => set({ label: e.target.value })} /></Field><Field label="Ссылка"><Input value={b.url} onChange={e => set({ url: e.target.value })} /></Field><Field label="Цвет" hint="Пусто — основной цвет бренда"><Input type="color" className="h-9 w-20 p-1" value={b.color || '#2563eb'} onChange={e => set({ color: e.target.value })} /></Field>{align}</div>;
+    case 'button': return <div className="grid gap-3 sm:grid-cols-2"><Field label="Текст кнопки"><Input value={b.label} onChange={e => set({ label: e.target.value })} /></Field><Field label="Ссылка"><Input value={b.url} onChange={e => set({ url: e.target.value })} /></Field><Field label="Цвет" hint="Пусто — основной цвет бренда"><Input type="color" className="h-9 w-20 p-1" value={b.color || '#500A85'} onChange={e => set({ color: e.target.value })} /></Field>{align}</div>;
     case 'image': return <div className="grid gap-3 sm:grid-cols-2"><Field label="Ссылка на картинку" className="sm:col-span-2"><Input value={b.url} onChange={e => set({ url: e.target.value })} placeholder="https://…/photo.jpg" /></Field><Field label="Описание (alt)"><Input value={b.alt || ''} onChange={e => set({ alt: e.target.value })} /></Field><Field label="Ссылка при клике"><Input value={b.link || ''} onChange={e => set({ link: e.target.value })} /></Field></div>;
     case 'spacer': return <Field label="Высота, px"><Input type="number" value={b.height || 24} onChange={e => set({ height: +e.target.value })} className="w-28" /></Field>;
     case 'signature': return <Field hint="Пусто — подпись из настроек бренда"><Textarea rows={4} value={b.text || ''} onChange={e => set({ text: e.target.value })} placeholder="Подпись из настроек" /></Field>;
@@ -66,7 +85,7 @@ export default function TemplateEdit() {
     if (id) get(`/templates/${id}`).then(setT);
     else {
       const html = sp.get('format') === 'html';
-      setT({ name: html ? 'Новое письмо с дизайном' : 'Новое письмо', format: html ? 'html' : 'plain', subjects: '', preheader: '', body_text: html ? '' : '{Здравствуйте!|Добрый день!}\n\n\n\n{{signature}}', blocks: html ? ['header', 'heading', 'text', 'button', 'signature', 'footer'].map(type => ({ id: uid(), type, ...BLOCKS[type].make() })) : [] });
+      setT({ name: html ? 'Новое письмо с дизайном' : 'Новое письмо', format: html ? 'html' : 'plain', subjects: '', preheader: '', body_text: html ? '' : '{Здравствуйте!|Добрый день!}\n\n\n\n{{signature}}', blocks: html ? ['header', 'seven', 'heading', 'text', 'button', 'signature', 'footer'].map(type => ({ id: uid(), type, ...BLOCKS[type].make() })) : [] });
       setDirty(true);
     }
   }, [id]);
