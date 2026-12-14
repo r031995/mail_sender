@@ -1,7 +1,7 @@
 // Перенос данных из первой версии рассыльщика (mailer-7level, файл mailer.db)
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
-import { db, now, tx, logEvent } from '../db.js';
+import { db, now, tx, logEvent, setSetting } from '../db.js';
 
 export function legacyAvailable(file) { return !!file && fs.existsSync(file); }
 
@@ -57,6 +57,7 @@ export function importLegacy(file) {
     }
   });
   old.close();
+  if (S.notifyTo) setSetting('notifyEmail', S.notifyTo);
   logEvent('import', `Перенос из первой версии: ящиков ${stats.mailboxes}, контактов ${stats.contacts}, в кампании ${stats.enrollments}`);
   return stats;
 }
