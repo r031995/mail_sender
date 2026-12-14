@@ -1,0 +1,14 @@
+services:
+  mail_sender:
+    build: .
+    container_name: mail_sender
+    restart: unless-stopped
+    ports:
+      - "8780:8780"
+    environment:
+      - TZ=Europe/Minsk
+      # - COOKIE_SECURE=1   # включить, если сервис открыт наружу через https
+    volumes:
+      - ./data:/data
+      # база первой версии (mailer-7level) — только для разового переноса, только чтение
+      - ../mailer-app/data:/legacy:ro
