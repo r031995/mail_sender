@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Pause, Play, Square, Pencil, RefreshCw, Trash2, Mail, CornerDownRight, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Pause, Play, Square, Pencil, RefreshCw, Trash2, Mail, CornerDownRight, ExternalLink, Repeat } from 'lucide-react';
 import { toast } from 'sonner';
+import AudienceNote from '../components/AudienceNote';
 import { get, post, del, fmt } from '../lib/api';
 import { CAMPAIGN_STATUS, ENROLL_STATUS, DAYS } from '../lib/labels';
-import { Card, CardHeader, Button, Badge, Stat, Loading, PageHeader, Progress, Tabs, Confirm, Empty, useAsync, celebrate } from '../components/ui';
+import { Card, CardHeader, Button, Badge, Stat, Loading, PageHeader, Progress, Tabs, Confirm, Empty, useAsync, celebrate, Modal, Toggle } from '../components/ui';
 
 function Bars({ days }) {
   const map = {};
@@ -63,11 +64,18 @@ export default function CampaignView() {
   const { id } = useParams(); const nav = useNavigate();
   const { data: c, loading, reload } = useAsync(() => get(`/campaigns/${id}`), [id]);
   const [confirm, setConfirm] = useState(null);
+  const bd = useAsync(() => get(`/campaigns/${id}/breakdown`), [id]);
+  const [again, setAgain] = useState({ open: false, onlyUnreplied: true });
   const [busy, setBusy] = useState('');
   if (loading || !c) return <Loading />;
   const act = async (what, msg, party) => {
     setBusy(what);
-    try { const r = await post(`/campaigns/${id}/${what}`); const text = typeof msg === 'function' ? msg(r) : msg; party ? celebrate(toast, text) : toast.success(text); reload(); }
+    try {
+      const r = await post(`/campaigns/${id}/${what}`); const text = typeof msg === 'function' ? msg(r) : msg;
+      if (r.added === 0 && (what === 'start' || what === 'refresh')) toast('Новых получателей нет — причины ниже, под цифрами');
+      else party ? celebrate(toast, text) : toast.success(text);
+      reload(); bd.reload();
+    }
     catch (e) { toast.error(e.message); } finally { setBusy(''); }
   };
   const s = c.stats; const [label, tone] = CAMPAIGN_STATUS[c.status];
@@ -83,6 +91,7 @@ export default function CampaignView() {
           {c.status === 'running' && <Button icon={Pause} loading={busy === 'pause'} onClick={() => act('pause', 'Кампания на паузе')}>Пауза</Button>}
           {(c.status === 'paused' || c.status === 'draft') && <Button variant="success" icon={Play} loading={busy === 'start'} onClick={() => setConfirm('start')}>{c.status === 'draft' ? 'Запустить' : 'Продолжить'}</Button>}
           {c.status !== 'done' && <Button icon={RefreshCw} title="Добавить новых контактов из аудитории" loading={busy === 'refresh'} onClick={() => act('refresh', r => `Добавлено получателей: ${r.added}`)}>Обновить аудиторию</Button>}
+          <Button icon={Repeat} onClick={() => setAgain({ open: true, onlyUnreplied: true })}>Отправить повторно</Button>
           <Link to={`/campaigns/${id}/edit`}><Button icon={Pencil}>Изменить</Button></Link>
           {c.status !== 'done' && c.status !== 'draft' && <Button variant="ghost" icon={Square} onClick={() => setConfirm('stop')}>Завершить</Button>}
           {c.status !== 'running' && <Button variant="ghost" size="icon" icon={Trash2} title="Удалить" onClick={() => setConfirm('delete')} />}
@@ -97,6 +106,7 @@ export default function CampaignView() {
         <Stat label="Не доставлено" value={fmt.n(s.bounced)} sub={s.contacted ? fmt.pct(s.bounced / s.contacted) : '—'} tone={s.contacted && s.bounced / s.contacted > 0.05 ? 'text-red-600' : ''} />
       </div>
       <Progress className="mt-4" value={s.total ? s.contacted / s.total : 0} />
+      {bd.data && bd.data.willAdd === 0 && s.waiting === 0 && c.status !== 'done' && <div className="mt-4"><AudienceNote b={bd.data} skipDays={c.skip_contacted_days} inCampaign /></div>}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card>
@@ -151,6 +161,21 @@ export default function CampaignView() {
       <Confirm open={confirm === 'start'} onClose={() => setConfirm(null)} title={c.status === 'draft' ? 'Запустить кампанию?' : 'Продолжить рассылку?'}
         text={`Письма начнут уходить в рабочее окно (${sch.start}–${sch.end}) с паузами ${sch.delayMin}–${sch.delayMax} минут, в пределах лимитов ящиков. Остановить можно в любой момент.`}
         confirmText="Запустить" onConfirm={() => act('start', r => `Запущено, новых получателей: ${r.added}`, true)} />
+      <Modal open={again.open} onClose={() => setAgain({ ...again, open: false })} title="Отправить повторно" sub="Те же люди из этой кампании получат цепочку писем заново, с первого письма."
+        footer={<><Button onClick={() => setAgain({ ...again, open: false })}>Отмена</Button><Button variant="primary" icon={Repeat} loading={busy === 'restart'} onClick={async () => {
+          setBusy('restart');
+          try { const r = await post(`/campaigns/${id}/restart`, { onlyUnreplied: again.onlyUnreplied }); toast.success(r.added ? `Снова в очереди: ${r.added}. ${c.status === 'running' ? 'Письма уже начнут уходить.' : 'Нажмите «Продолжить», чтобы начать.'}` : 'Некого добавить — причины под цифрами'); setAgain({ ...again, open: false }); reload(); bd.reload(); }
+          catch (e) { toast.error(e.message); } finally { setBusy(''); }
+        }}>Поставить в очередь</Button></>}>
+        <div className="space-y-4 text-sm">
+          <Toggle checked={again.onlyUnreplied} onChange={v => setAgain({ ...again, onlyUnreplied: v })} label="Только тем, кто не ответил" />
+          <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-2">
+            <li>Правило «не писать тем, кому писали за {c.skip_contacted_days} дн.» здесь не действует: вы сами решили написать снова.</li>
+            <li>Отписавшимся и несуществующим адресам письма не уйдут никогда. Свой тестовый адрес можно вернуть в карточке контакта (статус «Активен»).</li>
+            <li>Получатели, которые ещё в очереди, останутся на своём месте.</li>
+          </ul>
+        </div>
+      </Modal>
       <Confirm open={confirm === 'stop'} onClose={() => setConfirm(null)} title="Завершить кампанию?" danger
         text="Оставшиеся письма не будут отправлены. История и статистика сохранятся." confirmText="Завершить" onConfirm={() => act('stop', 'Кампания завершена')} />
       <Confirm open={confirm === 'delete'} onClose={() => setConfirm(null)} title="Удалить кампанию?" danger

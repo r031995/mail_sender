@@ -12,7 +12,7 @@ import { spamCheck } from './lib/spamcheck.js';
 import { FIELDS, OPS, countSegment, rulesToSql, audienceContactIds } from './lib/segments.js';
 import { stageFile, commitImport, CONTACT_FIELDS } from './lib/importer.js';
 import { legacyAvailable, importLegacy } from './lib/legacy.js';
-import { startWorker, checkInbox, materialize, sentToday, limitToday, checkUnsubToken, DEFAULT_SCHEDULE } from './worker.js';
+import { startWorker, checkInbox, materialize, audienceBreakdown, restartCampaign, sentToday, limitToday, checkUnsubToken, DEFAULT_SCHEDULE } from './worker.js';
 import { seedDefaults, seedBrand } from './seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -282,7 +282,15 @@ function saveCampaign(id, b) {
 }
 r.post('/campaigns', wrap(async (req, res) => res.json({ id: saveCampaign(null, req.body) })));
 r.put('/campaigns/:id', wrap(async (req, res) => { saveCampaign(+req.params.id, req.body); res.json({ ok: true }); }));
-r.post('/campaigns/audience-count', (req, res) => res.json({ count: audienceContactIds(req.body.audience || {}).length }));
+r.post('/campaigns/audience-count', (req, res) => { const { eligible, ...b } = audienceBreakdown({ audience: req.body.audience, skip_contacted_days: +(req.body.skip_contacted_days ?? 0), campaignId: +(req.body.id || 0) }); res.json({ count: b.willAdd, ...b }); });
+r.get('/campaigns/:id/breakdown', (req, res) => { const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(req.params.id); if (!c) return res.sendStatus(404); const { eligible, ...b } = audienceBreakdown({ audience: J(c.audience, {}), skip_contacted_days: c.skip_contacted_days || 0, campaignId: c.id }); res.json(b); });
+r.post('/campaigns/:id/restart', wrap(async (req, res) => {
+  const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(req.params.id); if (!c) return res.sendStatus(404);
+  const r2 = restartCampaign(c.id, { onlyUnreplied: req.body.onlyUnreplied !== false });
+  if (c.status === 'done') db.prepare(`UPDATE campaigns SET status='paused', finished_at=NULL WHERE id=?`).run(c.id);
+  logEvent('campaign', `Кампания «${c.name}» перезапущена: снова в очереди ${r2.added}`, { campaign_id: c.id });
+  res.json(r2);
+}));
 r.post('/campaigns/:id/start', wrap(async (req, res) => {
   const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(req.params.id); if (!c) return res.sendStatus(404);
   const steps = db.prepare('SELECT * FROM campaign_steps WHERE campaign_id=? ORDER BY position').all(c.id);

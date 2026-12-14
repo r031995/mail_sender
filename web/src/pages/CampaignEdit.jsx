@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Trash2, Users, Filter, Mail, Clock, Rocket, CornerDownRight, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import AudienceNote from '../components/AudienceNote';
 import { get, post, put, fmt } from '../lib/api';
 import { DAYS } from '../lib/labels';
 import { Card, CardHeader, Button, Input, Select, Field, Toggle, Badge, Loading, PageHeader, cx, celebrate } from '../components/ui';
@@ -15,14 +16,14 @@ function Chip({ active, onClick, children, color }) {
 
 export default function CampaignEdit() {
   const { id } = useParams(); const nav = useNavigate();
-  const [c, setC] = useState(null); const [refs, setRefs] = useState(null); const [count, setCount] = useState(null); const [busy, setBusy] = useState('');
+  const [c, setC] = useState(null); const [refs, setRefs] = useState(null); const [count, setCount] = useState(null); const [bd, setBd] = useState(null); const [busy, setBusy] = useState('');
   useEffect(() => {
     Promise.all([get('/lists'), get('/segments'), get('/templates'), get('/mailboxes'), id ? get(`/campaigns/${id}`) : null]).then(([lists, segments, templates, mb, camp]) => {
       setRefs({ lists, segments, templates, mailboxes: mb.items });
       setC(camp ? { ...camp, stop_on_reply: !!camp.stop_on_reply, steps: camp.steps.map(s => ({ ...s, as_reply: !!s.as_reply })) } : { ...EMPTY, mailbox_ids: mb.items.filter(m => m.enabled).map(m => m.id), steps: [{ template_id: templates.find(t => t.format === 'plain')?.id || null, delay_days: 0, as_reply: false }] });
     });
   }, [id]);
-  useEffect(() => { if (!c) return; const t = setTimeout(() => post('/campaigns/audience-count', { audience: c.audience }).then(r => setCount(r.count)), 250); return () => clearTimeout(t); }, [c?.audience]);
+  useEffect(() => { if (!c) return; const t = setTimeout(() => post('/campaigns/audience-count', { audience: c.audience, skip_contacted_days: c.skip_contacted_days, id }).then(r => { setCount(r.count); setBd(r); }), 250); return () => clearTimeout(t); }, [c?.audience, c?.skip_contacted_days]);
   if (!c || !refs) return <Loading />;
   const set = patch => setC(x => ({ ...x, ...patch }));
   const toggleIn = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
@@ -53,7 +54,7 @@ export default function CampaignEdit() {
           <Card className="p-5"><Field label="Название кампании"><Input value={c.name} onChange={e => set({ name: e.target.value })} placeholder="Например: Офисы Минска, декабрь" autoFocus={!id} /></Field></Card>
 
           <Card>
-            <CardHeader title="Кому писать" sub="Выберите списки и сегменты. Получатели объединяются, дубли убираются." actions={count != null && <Badge tone="blue">{fmt.n(count)} получателей</Badge>} />
+            <CardHeader title="Кому писать" sub="Выберите списки и сегменты. Получатели объединяются, дубли убираются." actions={count != null && <Badge tone="blue">{id ? `+${fmt.n(count)} новых` : `${fmt.n(count)} получателей`}</Badge>} />
             <div className="flex flex-col gap-4 p-5">
               <div><div className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-ink-2"><Users className="size-3.5" />Списки</div>
                 <div className="flex flex-wrap gap-2">{refs.lists.map(l => <Chip key={l.id} color={l.color} active={c.audience.lists.includes(l.id)} onClick={() => set({ audience: { ...c.audience, lists: toggleIn(c.audience.lists, l.id) } })}>{l.name}<span className="text-ink-3 tabular">{fmt.n(l.active)}</span></Chip>)}
@@ -62,6 +63,7 @@ export default function CampaignEdit() {
                 <div className="flex flex-wrap gap-2">{refs.segments.map(s => <Chip key={s.id} active={c.audience.segments.includes(s.id)} onClick={() => set({ audience: { ...c.audience, segments: toggleIn(c.audience.segments, s.id) } })}>{s.name}<span className="text-ink-3 tabular">{fmt.n(s.count)}</span></Chip>)}
                   {!refs.segments.length && <span className="text-sm text-ink-3">Сегментов нет. Их можно создать в разделе «Контакты».</span>}</div></div>
               <Field label="Не писать тем, кому уже писали за последние N дней" hint="0 — писать всем. Защищает от повторных писем из разных кампаний."><Input type="number" min="0" className="w-32" value={c.skip_contacted_days} onChange={e => set({ skip_contacted_days: +e.target.value })} /></Field>
+              <AudienceNote b={bd} skipDays={c.skip_contacted_days} inCampaign={!!id} />
             </div>
           </Card>
 
@@ -126,7 +128,7 @@ export default function CampaignEdit() {
           <Card className="p-5">
             <div className="text-[13px] font-medium text-ink-2">Итог</div>
             <dl className="mt-3 flex flex-col gap-2.5 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-2">Получателей</dt><dd className="tabular font-medium">{count == null ? '…' : fmt.n(count)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink-2">{id ? 'Новых получателей' : 'Получателей'}</dt><dd className="tabular font-medium">{count == null ? '…' : fmt.n(count)}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-2">Писем в цепочке</dt><dd className="tabular font-medium">{c.steps.length}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-2">Ящиков</dt><dd className="tabular font-medium">{c.mailbox_ids.length}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-2">До … писем в день</dt><dd className="tabular font-medium">{c.daily_cap ? Math.min(c.daily_cap, daily) : daily}</dd></div>

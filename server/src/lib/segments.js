@@ -63,7 +63,7 @@ export function countSegment(rules) {
 }
 
 // Аудитория кампании: объединение списков и сегментов, только активные контакты
-export function audienceContactIds(audience) {
+export function audienceContactIds(audience, { includeInactive = false } = {}) {
   const ids = new Set();
   for (const lid of audience?.lists || []) db.prepare('SELECT contact_id FROM list_contacts WHERE list_id=?').all(lid).forEach(r => ids.add(r.contact_id));
   for (const sid of audience?.segments || []) {
@@ -72,6 +72,7 @@ export function audienceContactIds(audience) {
   }
   if (!ids.size) return [];
   const all = [...ids];
+  if (includeInactive) return all;
   const active = new Set();
   for (let i = 0; i < all.length; i += 500) {
     const chunk = all.slice(i, i + 500);

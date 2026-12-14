@@ -32,17 +32,46 @@ export const unsubToken = cid => `${cid}.${crypto.createHmac('sha256', secret())
 export const checkUnsubToken = t => { const [id] = String(t).split('.'); return unsubToken(id) === t ? Number(id) : null; };
 
 // ===== Аудитория кампании =====
-export function materialize(campaignId) {
-  const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(campaignId); if (!c) return 0;
-  const ids = audienceContactIds(J(c.audience, {}));
-  const skipDays = c.skip_contacted_days || 0;
-  const cutoff = skipDays ? new Date(Date.now() - skipDays * 864e5).toISOString() : null;
-  const ins = db.prepare(`INSERT OR IGNORE INTO enrollments(campaign_id, contact_id, step, status, next_at, sort_key, created_at) VALUES(?,?,0,'active',?,?,?)`);
-  const recent = cutoff ? new Set(db.prepare(`SELECT id FROM contacts WHERE last_contacted_at >= ?`).all(cutoff).map(r => r.id)) : new Set();
+// Кто из аудитории попадёт в кампанию, а кто нет и почему
+export function audienceBreakdown({ audience, skip_contacted_days = 0, campaignId = 0, ignoreRecent = false }) {
+  const all = audienceContactIds(audience || {}, { includeInactive: true });
+  const st = new Map(); const chunk = 500;
+  for (let i = 0; i < all.length; i += chunk) {
+    const part = all.slice(i, i + chunk);
+    db.prepare(`SELECT id, status, last_contacted_at FROM contacts WHERE id IN (${part.map(() => '?').join(',')})`).all(...part).forEach(r => st.set(r.id, r));
+  }
+  const cutoff = !ignoreRecent && skip_contacted_days ? new Date(Date.now() - skip_contacted_days * 864e5).toISOString() : null;
   const busy = new Set(db.prepare(`SELECT e.contact_id FROM enrollments e JOIN campaigns k ON k.id=e.campaign_id WHERE k.status IN ('running','paused') AND k.id<>? AND e.status='active'`).all(campaignId).map(r => r.contact_id));
+  const already = new Set(campaignId ? db.prepare('SELECT contact_id FROM enrollments WHERE campaign_id=?').all(campaignId).map(r => r.contact_id) : []);
+  const out = { total: all.length, unsubscribed: 0, bounced: 0, blocked: 0, recent: 0, busy: 0, already: 0, eligible: [] };
+  for (const id of all) {
+    const c = st.get(id); if (!c) continue;
+    if (c.status !== 'active') { out[c.status] = (out[c.status] || 0) + 1; continue; }
+    if (already.has(id)) { out.already++; continue; }
+    if (busy.has(id)) { out.busy++; continue; }
+    if (cutoff && c.last_contacted_at && c.last_contacted_at >= cutoff) { out.recent++; continue; }
+    out.eligible.push(id);
+  }
+  out.willAdd = out.eligible.length;
+  return out;
+}
+
+export function materialize(campaignId, { ignoreRecent = false } = {}) {
+  const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(campaignId); if (!c) return 0;
+  const b = audienceBreakdown({ audience: J(c.audience, {}), skip_contacted_days: c.skip_contacted_days || 0, campaignId, ignoreRecent });
+  const ins = db.prepare(`INSERT OR IGNORE INTO enrollments(campaign_id, contact_id, step, status, next_at, sort_key, created_at) VALUES(?,?,0,'active',?,?,?)`);
   let added = 0;
-  tx(() => { for (const id of ids) { if (recent.has(id) || busy.has(id)) continue; added += ins.run(campaignId, id, now(), Math.random(), now()).changes; } });
+  tx(() => { for (const id of b.eligible) added += ins.run(campaignId, id, now(), Math.random(), now()).changes; });
   return added;
+}
+
+// Повторная отправка: убираем завершённые записи этой кампании, чтобы те же люди получили цепочку заново.
+// Отписавшиеся и несуществующие адреса не вернутся — им писать нельзя.
+export function restartCampaign(campaignId, { onlyUnreplied = true } = {}) {
+  const statuses = onlyUnreplied ? ['done', 'stopped'] : ['done', 'stopped', 'replied'];
+  const removed = db.prepare(`DELETE FROM enrollments WHERE campaign_id=? AND status IN (${statuses.map(() => '?').join(',')})`).run(campaignId, ...statuses).changes;
+  const added = materialize(campaignId, { ignoreRecent: true });
+  return { removed, added };
 }
 
 // ===== Отправка =====
