@@ -45,14 +45,31 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 .press { transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
 .press:active:not(:disabled) { transform: scale(0.97); }
 
-/* Модальные окна: появление из 0.96 + прозрачность, выход быстрее входа */
+/* Модальные окна: вход 220ms из 0.96, выход быстрее — 150ms (класс .closing держится, пока окно уходит) */
 .modal-backdrop { transition: opacity 200ms ease; opacity: 1; }
 .modal-card { transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); opacity: 1; transform: scale(1); }
 @starting-style { .modal-backdrop { opacity: 0; } .modal-card { opacity: 0; transform: scale(0.96); } }
+.closing .modal-backdrop { opacity: 0; transition-duration: 150ms; }
+.closing .modal-card { opacity: 0; transform: scale(0.96); transition-duration: 150ms; }
 
-/* Боковая панель (drawer) */
+/* Боковые панели: справа — карточка контакта, слева — меню на телефоне. Уходят тем же путём, что пришли */
 .drawer { transition: transform 320ms var(--ease-drawer); transform: translateX(0); }
 @starting-style { .drawer { transform: translateX(100%); } }
+.closing .drawer { transform: translateX(100%); transition-duration: 200ms; }
+.drawer-left { transition: transform 300ms var(--ease-drawer); transform: translateX(0); }
+@starting-style { .drawer-left { transform: translateX(-100%); } }
+.closing .drawer-left { transform: translateX(-100%); transition-duration: 200ms; }
+
+/* Панель массовых действий: появляется при выборе строк */
+.bar-in { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+@starting-style { .bar-in { opacity: 0; transform: translateY(-4px); } }
+
+/* Полоса прогресса: scaleX вместо width — без перерасчёта раскладки */
+.progress-fill { transform-origin: left; transition: transform 400ms var(--ease-out); }
+
+/* Севен на экране успеха: короткий «подскок» один раз */
+.seven-pop { animation: sevenPop 360ms var(--ease-out); }
+@keyframes sevenPop { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
 
 /* Появление контента страницы: лёгкий сдвиг, без задержек */
 .page-in { animation: pageIn 220ms var(--ease-out); }
@@ -63,8 +80,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 .drop-line { box-shadow: 0 -2px 0 0 var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-in { animation: fade 150ms ease; }
-  .modal-card, .drawer { transition: opacity 150ms ease; transform: none !important; }
+  .page-in, .seven-pop { animation: fade 150ms ease; }
+  .modal-card, .drawer, .drawer-left, .bar-in { transition: opacity 150ms ease; transform: none !important; }
+  .closing .drawer, .closing .drawer-left { opacity: 0; }
+  .progress-fill { transition: none; }
   @keyframes fade { from { opacity: 0; } }
 }
 @media (hover: hover) and (pointer: fine) {

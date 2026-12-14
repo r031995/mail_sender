@@ -4,7 +4,7 @@ import { ArrowLeft, Plus, Trash2, Users, Filter, Mail, Clock, Rocket, CornerDown
 import { toast } from 'sonner';
 import { get, post, put, fmt } from '../lib/api';
 import { DAYS } from '../lib/labels';
-import { Card, CardHeader, Button, Input, Select, Field, Toggle, Badge, Loading, PageHeader, cx } from '../components/ui';
+import { Card, CardHeader, Button, Input, Select, Field, Toggle, Badge, Loading, PageHeader, cx, celebrate } from '../components/ui';
 
 const EMPTY = { name: '', audience: { lists: [], segments: [] }, mailbox_ids: [], schedule: { days: [1, 2, 3, 4, 5], start: '09:30', end: '17:30', delayMin: 6, delayMax: 18 }, daily_cap: 0, stop_on_reply: true, skip_contacted_days: 30, steps: [{ template_id: null, delay_days: 0, as_reply: false }] };
 
@@ -36,7 +36,7 @@ export default function CampaignEdit() {
     try {
       let cid = id;
       if (id) await put(`/campaigns/${id}`, c); else cid = (await post('/campaigns', c)).id;
-      if (andStart) { const r = await post(`/campaigns/${cid}/start`); toast.success(`Кампания запущена: получателей ${r.added}`); }
+      if (andStart) { const r = await post(`/campaigns/${cid}/start`); celebrate(toast, `Кампания запущена: получателей ${r.added}`); }
       else toast.success('Сохранено');
       nav(`/campaigns/${cid}`);
     } catch (e) { toast.error(e.message); } finally { setBusy(''); }

@@ -4,7 +4,7 @@ import { ArrowLeft, Pause, Play, Square, Pencil, RefreshCw, Trash2, Mail, Corner
 import { toast } from 'sonner';
 import { get, post, del, fmt } from '../lib/api';
 import { CAMPAIGN_STATUS, ENROLL_STATUS, DAYS } from '../lib/labels';
-import { Card, CardHeader, Button, Badge, Stat, Loading, PageHeader, Progress, Tabs, Confirm, Empty, useAsync } from '../components/ui';
+import { Card, CardHeader, Button, Badge, Stat, Loading, PageHeader, Progress, Tabs, Confirm, Empty, useAsync, celebrate } from '../components/ui';
 
 function Bars({ days }) {
   const map = {};
@@ -65,9 +65,9 @@ export default function CampaignView() {
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState('');
   if (loading || !c) return <Loading />;
-  const act = async (what, msg) => {
+  const act = async (what, msg, party) => {
     setBusy(what);
-    try { const r = await post(`/campaigns/${id}/${what}`); toast.success(typeof msg === 'function' ? msg(r) : msg); reload(); }
+    try { const r = await post(`/campaigns/${id}/${what}`); const text = typeof msg === 'function' ? msg(r) : msg; party ? celebrate(toast, text) : toast.success(text); reload(); }
     catch (e) { toast.error(e.message); } finally { setBusy(''); }
   };
   const s = c.stats; const [label, tone] = CAMPAIGN_STATUS[c.status];
@@ -148,7 +148,7 @@ export default function CampaignView() {
 
       <Confirm open={confirm === 'start'} onClose={() => setConfirm(null)} title={c.status === 'draft' ? 'Запустить кампанию?' : 'Продолжить рассылку?'}
         text={`Письма начнут уходить в рабочее окно (${sch.start}–${sch.end}) с паузами ${sch.delayMin}–${sch.delayMax} минут, в пределах лимитов ящиков. Остановить можно в любой момент.`}
-        confirmText="Запустить" onConfirm={() => act('start', r => `Запущено, новых получателей: ${r.added}`)} />
+        confirmText="Запустить" onConfirm={() => act('start', r => `Запущено, новых получателей: ${r.added}`, true)} />
       <Confirm open={confirm === 'stop'} onClose={() => setConfirm(null)} title="Завершить кампанию?" danger
         text="Оставшиеся письма не будут отправлены. История и статистика сохранятся." confirmText="Завершить" onConfirm={() => act('stop', 'Кампания завершена')} />
       <Confirm open={confirm === 'delete'} onClose={() => setConfirm(null)} title="Удалить кампанию?" danger

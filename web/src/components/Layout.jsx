@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Send, Inbox, Users, FileText, AtSign, Settings, LogOut, Search, Menu, X } from 'lucide-react';
 import { get, post } from '../lib/api';
-import { cx } from './ui';
+import { cx, usePresence } from './ui';
 
 export const NAV = [
   ['/', 'Обзор', LayoutDashboard],
@@ -88,6 +88,7 @@ function CommandPalette({ open, onClose }) {
 
 export default function Layout({ user }) {
   const [unread, setUnread] = useState(0); const [pal, setPal] = useState(false); const [mob, setMob] = useState(false);
+  const mobP = usePresence(mob, 200);
   const loc = useLocation();
   useEffect(() => {
     const load = () => get('/inbox?unread=1').then(r => setUnread(r.counts.reduce((a, c) => a + (c.unread || 0), 0))).catch(() => {});
@@ -100,7 +101,7 @@ export default function Layout({ user }) {
   return (
     <div className="flex h-full">
       <aside className="hidden w-60 shrink-0 border-r border-line bg-panel lg:block"><Sidebar user={user} unread={unread} /></aside>
-      {mob && <div className="fixed inset-0 z-40 lg:hidden"><div className="modal-backdrop absolute inset-0 bg-black/40" onClick={() => setMob(false)} /><aside className="drawer absolute inset-y-0 left-0 w-64 border-r border-line bg-panel" style={{ transform: 'none' }}><Sidebar user={user} unread={unread} onNavigate={() => setMob(false)} /></aside></div>}
+      {mobP.mounted && <div className={cx('fixed inset-0 z-40 lg:hidden', mobP.closing && 'closing pointer-events-none')}><div className="modal-backdrop absolute inset-0 bg-black/40" onClick={() => setMob(false)} /><aside className="drawer-left absolute inset-y-0 left-0 w-64 border-r border-line bg-panel"><Sidebar user={user} unread={unread} onNavigate={() => setMob(false)} /></aside></div>}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel/80 px-4 backdrop-blur lg:px-8">
           <button className="press rounded-md p-1.5 text-ink-2 lg:hidden" onClick={() => setMob(true)} aria-label="Меню">{mob ? <X className="size-5" /> : <Menu className="size-5" />}</button>

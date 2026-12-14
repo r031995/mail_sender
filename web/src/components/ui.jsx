@@ -80,6 +80,12 @@ export function Stat({ label, value, sub, tone }) {
   );
 }
 
+// Редкое событие (запуск кампании) — Севен «Готово» вместо обычной галочки
+export function celebrate(toastFn, msg) {
+  const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  toastFn.success(msg, { icon: <img src={`/brand/seven/${still ? 'done.svg' : 'done.gif'}`} alt="" width={28} height={28} className="pixel seven-pop -ml-1.5" /> });
+}
+
 export function Seven({ state = 'hello', size = 64, className }) {
   return <img src={`/brand/seven/${state}.svg`} alt="" width={size} height={size} className={cx('pixel select-none', className)} draggable={false} />;
 }
@@ -106,11 +112,32 @@ function useEsc(open, onClose) {
   }, [open, onClose]);
 }
 
+// Держит элемент в DOM на время анимации выхода
+export function usePresence(open, ms = 200) {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const last = useRef(null);
+  useEffect(() => {
+    if (open) { setMounted(true); setClosing(false); return; }
+    if (!mounted) return;
+    setClosing(true);
+    const t = setTimeout(() => { setMounted(false); setClosing(false); }, ms);
+    return () => clearTimeout(t);
+  }, [open]); // eslint-disable-line
+  return { mounted, closing, last };
+}
+// Последнее непустое значение — чтобы содержимое не пропадало, пока окно уходит
+export function useLatest(v) { const r = useRef(v); if (v) r.current = v; return r.current; }
+
 export function Modal({ open, onClose, title, sub, children, footer, width = 'max-w-lg' }) {
   useEsc(open, onClose);
-  if (!open) return null;
+  const { mounted, closing } = usePresence(open, 150);
+  const kept = useRef({});
+  if (open) kept.current = { title, sub, children, footer };
+  if (!mounted) return null;
+  ({ title, sub, children, footer } = kept.current);
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+    <div className={cx('fixed inset-0 z-50 grid place-items-center p-4', closing && 'closing pointer-events-none')}>
       <div className="modal-backdrop absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className={cx('modal-card relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl', width)} role="dialog" aria-modal>
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3">
@@ -125,9 +152,13 @@ export function Modal({ open, onClose, title, sub, children, footer, width = 'ma
 
 export function Drawer({ open, onClose, title, children, width = 'max-w-xl' }) {
   useEsc(open, onClose);
-  if (!open) return null;
+  const { mounted, closing } = usePresence(open, 200);
+  const kept = useRef({});
+  if (open) kept.current = { title, children };
+  if (!mounted) return null;
+  ({ title, children } = kept.current);
   return createPortal(
-    <div className="fixed inset-0 z-40">
+    <div className={cx('fixed inset-0 z-40', closing && 'closing pointer-events-none')}>
       <div className="modal-backdrop absolute inset-0 bg-black/30" onClick={onClose} />
       <aside className={cx('drawer absolute inset-y-0 right-0 flex w-full flex-col border-l border-line bg-panel shadow-2xl', width)}>
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
@@ -166,7 +197,7 @@ export function PageHeader({ title, sub, actions, back }) {
 }
 
 export function Progress({ value, className, tone = 'bg-accent' }) {
-  return <div className={cx('h-1.5 overflow-hidden rounded-full bg-panel-2', className)}><div className={cx('h-full rounded-full transition-[width] duration-500 ease-[var(--ease-out)]', tone)} style={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }} /></div>;
+  return <div className={cx('h-1.5 overflow-hidden rounded-full bg-panel-2', className)}><div className={cx('progress-fill h-full w-full rounded-full', tone)} style={{ transform: `scaleX(${Math.min(1, Math.max(0, value || 0))})` }} /></div>;
 }
 
 export function useAsync(fn, deps = []) {

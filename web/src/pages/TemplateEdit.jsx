@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Save, Send, Monitor, Smartphone, GripVertical, Trash2, ChevronUp, ChevronDown, Plus, Image, Type, Heading, MousePointerClick, Minus, MoveVertical, PenLine, PanelTop, PanelBottom, ShieldCheck, AlertTriangle, Info, Braces, Smile } from 'lucide-react';
 import { toast } from 'sonner';
@@ -80,6 +80,18 @@ export default function TemplateEdit() {
   const [dirty, setDirty] = useState(false); const [saving, setSaving] = useState(false); const [test, setTest] = useState(false);
   const [showVars, setShowVars] = useState(false);
   const dragFrom = useRef(null);
+  // FLIP: при перестановке блоки плавно съезжают на новые места, а не перескакивают
+  const listRef = useRef(null); const rects = useRef(new Map());
+  const snapshot = () => { rects.current = new Map([...(listRef.current?.children || [])].filter(n => n.dataset.bid).map(n => [n.dataset.bid, n.getBoundingClientRect().top])); };
+  useLayoutEffect(() => {
+    if (!rects.current.size || matchMedia('(prefers-reduced-motion: reduce)').matches) { rects.current.clear(); return; }
+    for (const n of listRef.current?.children || []) {
+      const before = rects.current.get(n.dataset.bid); if (before == null) continue;
+      const dy = before - n.getBoundingClientRect().top;
+      if (Math.abs(dy) > 1) n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    }
+    rects.current.clear();
+  }, [t?.blocks]);
 
   useEffect(() => {
     if (id) get(`/templates/${id}`).then(setT);
@@ -102,7 +114,7 @@ export default function TemplateEdit() {
 
   const set = p => { setT(x => ({ ...x, ...p })); setDirty(true); };
   const setBlock = (i, b) => set({ blocks: t.blocks.map((x, k) => k === i ? b : x) });
-  const move = (from, to) => { if (to < 0 || to >= t.blocks.length) return; const a = [...t.blocks]; const [x] = a.splice(from, 1); a.splice(to, 0, x); set({ blocks: a }); };
+  const move = (from, to) => { if (to < 0 || to >= t.blocks.length) return; snapshot(); const a = [...t.blocks]; const [x] = a.splice(from, 1); a.splice(to, 0, x); set({ blocks: a }); };
   const add = type => { const b = { id: uid(), type, ...BLOCKS[type].make() }; const at = sel != null ? sel + 1 : t.blocks.length; const a = [...t.blocks]; a.splice(at, 0, b); set({ blocks: a }); setSel(at); };
   async function save() {
     if (!t.subjects.trim()) return toast.error('Добавьте хотя бы одну тему письма');
@@ -152,12 +164,12 @@ export default function TemplateEdit() {
           {t.format === 'html' && (
             <Card>
               <CardHeader title="Блоки письма" sub="Перетаскивайте за ручку, чтобы поменять порядок" />
-              <div className="space-y-2 p-3">
+              <div className="space-y-2 p-3" ref={listRef}>
                 {t.blocks.map((b, i) => {
                   const B = BLOCKS[b.type] || { label: b.type, icon: Type };
                   const open = sel === i;
                   return (
-                    <div key={b.id || i} draggable onDragStart={() => { dragFrom.current = i; }} onDragOver={e => e.preventDefault()} onDrop={() => { if (dragFrom.current != null) move(dragFrom.current, i); dragFrom.current = null; setSel(i); }}
+                    <div key={b.id || i} data-bid={b.id || i} draggable onDragStart={() => { dragFrom.current = i; }} onDragOver={e => e.preventDefault()} onDrop={() => { if (dragFrom.current != null) move(dragFrom.current, i); dragFrom.current = null; setSel(i); }}
                       className={cx('rounded-xl border bg-panel transition-[border-color] duration-150', open ? 'border-accent' : 'border-line')}>
                       <div className="flex items-center gap-2 px-2 py-2">
                         <GripVertical className="size-4 shrink-0 cursor-grab text-ink-3" />
@@ -189,7 +201,7 @@ export default function TemplateEdit() {
             </div>
             <div className="grid place-items-center bg-panel-2/60 p-3">
               {t.format === 'html'
-                ? <iframe title="preview" srcDoc={prev?.html || ''} className={cx('h-[640px] rounded-lg border border-line bg-white transition-[width] duration-300 ease-[var(--ease-out)]', device === 'mobile' ? 'w-[375px]' : 'w-full')} />
+                ? <iframe title="preview" srcDoc={prev?.html || ''} className={cx('h-[640px] rounded-lg border border-line bg-white', device === 'mobile' ? 'w-[375px]' : 'w-full')} />
                 : <div className="h-[560px] w-full overflow-y-auto rounded-lg border border-line bg-white p-5 font-[Arial,sans-serif] text-[14px] leading-relaxed whitespace-pre-wrap text-neutral-800">{prev?.text}</div>}
             </div>
           </Card>

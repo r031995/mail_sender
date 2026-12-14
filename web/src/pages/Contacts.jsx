@@ -297,7 +297,7 @@ export default function Contacts() {
           </div>
 
           {selCount > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-sm">
+            <div className="bar-in mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-sm">
               <span className="font-medium tabular">Выбрано: {fmt.n(selCount)}</span>
               {!allMatching && allOnPage && data.total > pageIds.length && <button className="text-accent hover:underline" onClick={() => setAllMatching(true)}>Выбрать все {fmt.n(data.total)}</button>}
               <span className="mx-1 h-4 w-px bg-line" />
