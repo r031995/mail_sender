@@ -1,4 +1,5 @@
 import csv
+import json
 import io
 import logging
 import os
@@ -92,6 +93,33 @@ def run_now():
 @app.get("/api/summary")
 def summary(days: float = 7):
     return analytics.summary(days)
+
+
+@app.get("/api/layout")
+def layout_get():
+    raw = db.get_settings().get("overview_layout") or ""
+    try:
+        return json.loads(raw) if raw else []
+    except ValueError:
+        return []
+
+
+@app.put("/api/layout")
+def layout_put(body: list = Body(...)):
+    clean = [{"id": str(x.get("id"))[:40], "size": x.get("size") if x.get("size") in ("S", "M", "L") else "M",
+              "hidden": bool(x.get("hidden"))} for x in body if isinstance(x, dict) and x.get("id")][:40]
+    db.set_settings({"overview_layout": json.dumps(clean)})
+    return {"ok": True}
+
+
+@app.get("/api/my-ads")
+def my_ads(days: float = 7):
+    return analytics.my_ads_period(days)
+
+
+@app.get("/api/sparks")
+def sparks(days: float = 7):
+    return analytics.position_sparks(days)
 
 
 @app.get("/api/queries/overview")

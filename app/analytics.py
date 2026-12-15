@@ -79,6 +79,30 @@ def summary(days: float):
     }
 
 
+def my_ads_period(days: float):
+    """My active ads with totals, gains over the period and the best place in the latest run."""
+    since = _since(days)
+    lr = _latest_run_id() or 0
+    return rows("""SELECT a.ad_id, a.subject, a.link, a.price_byn, a.views, a.phone_views, a.messages, a.favorites,
+        (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.ad_id=a.ad_id AND e.type='views' AND e.ts>=?) d_views,
+        (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.ad_id=a.ad_id AND e.type='calls' AND e.ts>=?) d_calls,
+        (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.ad_id=a.ad_id AND e.type='msg' AND e.ts>=?) d_msg,
+        (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.ad_id=a.ad_id AND e.type='fav' AND e.ts>=?) d_fav,
+        (SELECT MIN(position) FROM positions p WHERE p.ad_id=a.ad_id AND p.run_id=?) best_pos
+        FROM ads a WHERE a.is_mine=1 AND a.active=1
+        ORDER BY d_views DESC, a.views DESC""", (since, since, since, since, lr))
+
+
+def position_sparks(days: float):
+    """Per query: my best place in each run of the period, oldest first."""
+    out = {}
+    for r in rows("""SELECT p.query_id q, p.run_id, MIN(p.ts) ts, MIN(p.position) pos FROM positions p
+                     JOIN ads a ON a.ad_id=p.ad_id WHERE a.is_mine=1 AND p.ts >= ?
+                     GROUP BY p.query_id, p.run_id ORDER BY ts""", (_since(days),)):
+        out.setdefault(r["q"], []).append([r["ts"], r["pos"]])
+    return out
+
+
 def queries_overview():
     out = []
     for q in rows("SELECT * FROM queries ORDER BY id"):

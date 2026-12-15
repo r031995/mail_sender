@@ -55,127 +55,197 @@ function baseChartOpts(extra = {}) {
 }
 const barDs = (label, data, color) => ({ label, data, backgroundColor: css(color), borderRadius: 1, borderSkipped: 'start', maxBarThickness: 16, categoryPercentage: .7, barPercentage: .88 });
 
-/* ---------------- the field: the period's own traffic as an ASCII ground on the 8x16 cell ----------------
-   columns walk the period left to right; competitor bumps pile up as glyph mass, new competitor ads mark the crest,
-   my views run through it as the one cobalt trace. Script off: a dot grid on the same cell stands in. */
-const RAMP = ' .:-=+*#%@';
-function drawField(wrap, series, bucket) {
-  const ground = $('.field-ground', wrap), cv = $('canvas', ground); if (!cv || !series.length) return;
-  const ctx = cv.getContext('2d'), CW = 8, CH = 16;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tint = ['--color-glyph-1', '--color-glyph-2', '--color-glyph-3', '--color-glyph-4'].map(css), mineCol = css('--color-accent'), font = `13px ${css('--font-outlier')}`;
-  const bumps = series.map(r => +r.bump_comp || 0), fresh = series.map(r => +r.new_comp || 0), views = series.map(r => +r.views_mine || 0);
-  const mb = Math.max(1, ...bumps), mf = Math.max(1, ...fresh), mv = Math.max(1, ...views), hasViews = views.some(Boolean);
-  const at = (arr, f) => { const i = f * (arr.length - 1), a = Math.floor(i), b = Math.min(arr.length - 1, a + 1), k = (1 - Math.cos((i - a) * Math.PI)) / 2; return arr[a] + (arr[b] - arr[a]) * k; };
-  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const noise = (x, y, t) => { const s = Math.sin(x * 0.31 + t * 0.9) * Math.cos(y * 0.57 - t * 0.6) + Math.sin((x + y) * 0.13 + t * 0.4); return (s + 2) / 4; };
-  let cols = 0, rows = 0, lens = null, raf = 0, last = 0, seen = true;
-  const size = () => { const w = ground.clientWidth, h = ground.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-    cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cols = Math.floor(w / CW); rows = Math.floor(h / CH); };
-  const frame = t => {
-    ctx.clearRect(0, 0, cv.width, cv.height); ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let c = 0; c < cols; c++) {
-      const f = cols > 1 ? c / (cols - 1) : 0;
-      const hb = at(bumps, f) / mb * (rows - 1) * (0.72 + 0.56 * noise(c * 0.8, 3, t * 0.5)), hf = at(fresh, f) / mf, vr = rows - 1 - Math.round(at(views, f) / mv * (rows - 2)) ;
-      for (let r = 0; r < rows; r++) {
-        const y = rows - 1 - r; // r counts up from the baseline
-        const px = c * CW + CW / 2, py = y * CH + CH / 2;
-        const vf = at(views, f) / mv;
-        if (y === vr && hasViews && vf > 0.03) { ctx.fillStyle = mineCol; ctx.fillText(vf > 0.66 ? '=' : '-', px, py); continue; }
-        let d;
-        if (r < hb) d = (0.3 + 0.48 * (1 - r / Math.max(1, hb)) + 0.34 * (noise(c, r, t) - 0.5)) * (hash(c, r) > 0.08 ? 1 : 0.4);
-        else if (r < hb + 1 && hf > 0.15 && hash(c, r + 7) > 0.3) { ctx.fillStyle = tint[hf > 0.5 ? 3 : 2]; ctx.fillText('+', px, py); continue; }
-        else d = noise(c * 0.6, r, t) * 0.42 * (hash(c, r) > 0.6 ? 1 : 0);
-        if (lens) { const dx = (px - lens.x) / 56, dy = (py - lens.y) / 40, k = Math.max(0, 1 - dx * dx - dy * dy); d += k * 0.35; }
-        d = Math.max(0, Math.min(0.999, d)); if (d < 0.1) continue;
-        ctx.fillStyle = tint[Math.min(3, Math.floor(d * 4))];
-        ctx.fillText(RAMP[Math.floor(d * RAMP.length)], px, py);
-      }
-    }
-  };
-  const loop = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(loop); if (!seen || now - last < 33) return; last = now; frame(now / 2400); };
-  const start = () => { size(); ground.classList.add('live'); if (reduce) frame(0); else { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); } };
-  (document.fonts ? document.fonts.load(font).catch(() => {}) : Promise.resolve()).then(start);
-  new ResizeObserver(() => { if (!cv.isConnected) return; size(); if (reduce) frame(0); }).observe(ground);
-  new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(ground);
-  cv.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(); lens = reduce ? null : { x: e.clientX - b.left, y: e.clientY - b.top };
-    const i = Math.round((e.clientX - b.left) / b.width * (series.length - 1)), r = series[Math.max(0, Math.min(series.length - 1, i))];
-    ground.dataset.tip = `${bucketLabel(r.b, bucket)}: поднятий ${fmt(r.bump_comp)}, новых ${fmt(r.new_comp)}, моих просмотров ${fmt(r.views_mine)}`; });
-  cv.addEventListener('pointerleave', () => { lens = null; });
-}
-const bucketLabel = (b, bucket) => bucket === 'hour' ? b.slice(11, 16) : b.slice(8, 10) + '.' + b.slice(5, 7);
-
-/* ---------------- Обзор ---------------- */
-async function pageOverview() {
-  view.innerHTML = `<div class="head"><div><h1>Обзор</h1><div class="muted small" id="ov-sub"></div></div></div><div id="ov"></div>`;
-  $('.head', view).append(periodSeg(pageOverview));
-  const [s, qs] = await Promise.all([api('/summary?days=' + state.days), api('/queries/overview')]);
-  const c = s.cur, p = s.prev, lr = s.last_run;
-  $('#ov-sub').classList.add('meta');
-  $('#ov-sub').innerHTML = lr ? `<span>Последний сбор ${esc(ago(lr.finished_at || lr.started_at))}</span><span>${esc(s.queries)} поисковых запросов</span>` : 'Сбора ещё не было';
-  let html = '';
-  if (lr && lr.status === 'error') html += `<div class="banner err"><b>Последний сбор не удался.</b> ${esc(lr.message)}</div>`;
-  else if (lr && lr.status === 'partial') html += `<div class="banner">Сбор прошёл частично: ${esc(lr.message)}</div>`;
-  if (!lr) html += `<div class="banner">Первый сбор идёт или ещё не начинался. Он займёт несколько минут; события появятся со второго сбора.</div>`;
-  if (lr && !s.has_counters) html += `<div class="banner">Просмотры и показы телефона твоих объявлений берутся из кабинета Kufar. Вставь токен входа (k_jwt) в <a href="#/settings">настройках</a>.${s.cabinet_status ? ' Статус: ' + esc(s.cabinet_status) : ''}</div>`;
-  else if ((s.cabinet_status || '').startsWith('ошибка')) html += `<div class="banner err">${esc(s.cabinet_status)}. <a href="#/settings">Обновить токен</a></div>`;
-  const pn = s.pos_now || {}, pt = s.pos_then || {};
-  if (s.series.length) html += `<figure class="field" id="ov-field" aria-label="Трафик за период: поднятия и новые объявления конкурентов, мои просмотры">
-    <div class="field-ground"><canvas aria-hidden="true"></canvas></div>
-    <figcaption class="field-cap"><span>${esc(bucketLabel(s.series[0].b, s.bucket))}</span>
-      <span class="field-key"><span><code>%#*</code>поднятия конкурентов</span><span><code>+++</code>новые объявления</span><span class="k-mine"><code>==</code>мои просмотры</span></span>
-      <span>${esc(bucketLabel(s.series[s.series.length - 1].b, s.bucket))}</span></figcaption></figure>`;
-  html += `<div class="section-title">Позиции по запросам <a class="small" href="#/positions">подробнее</a></div>
-  <div class="standings">${qs.filter(q => q.enabled).map(qCard).join('')}</div>
-  <div class="section-title">Мои объявления</div><div class="kpis k4">
-    ${kpi('Просмотры', fmt(c.views_mine), delta(c.views_mine, p.views_mine), '--mine')}
-    ${kpi('Показы телефона (обращения)', fmt(c.calls_mine), delta(c.calls_mine, p.calls_mine), '--mine')}
-    ${kpi('Сообщения в чат', fmt(c.msg_mine), delta(c.msg_mine, p.msg_mine), '--mine')}
-    ${kpi('Добавили в избранное', fmt(c.fav_mine), delta(c.fav_mine, p.fav_mine), '--mine')}
-    ${kpi('Средняя лучшая позиция', pn.v ? fmt(pn.v) : '—', pt.v && pn.v ? delta(+pn.v.toFixed(1), +pt.v.toFixed(1), true).replace('к прошлому периоду', 'с начала периода') : '', '--mine')}
-    ${kpi('В топ-10 по запросам', pn.n ? `${pn.top10 || 0} из ${s.queries}` : '—', pn.n ? `в топ-3: ${pn.top3 || 0}` : '', '--mine')}
-    ${kpi('Активных объявлений', fmt(s.active_my_ads), `мои поднятия за период: ${fmt(c.bump_mine)}`, '--mine')}
-    ${kpi('Новых отзывов', fmt(c.review_mine), s.my_reviews && s.my_reviews.r != null ? `всего ${fmt(s.my_reviews.r)}, оценка ${fmt(s.my_reviews.rt)}` : '', '--mine')}
-  </div>
-  <div class="section-title">Конкуренты</div><div class="kpis k6">
-    ${kpi('Новых отзывов у конкурентов', fmt(c.review_comp), delta(c.review_comp, p.review_comp) || '<span class="dim">≈ выполненные заказы</span>', '--comp')}
-    ${kpi('Новых объявлений', fmt(c.new_comp), delta(c.new_comp, p.new_comp), '--comp')}
-    ${kpi('Поднятий', fmt(c.bump_comp), delta(c.bump_comp, p.bump_comp), '--comp')}
-    ${kpi('Включили платное продвижение', fmt(c.promo_comp), delta(c.promo_comp, p.promo_comp), '--comp')}
-    ${kpi('Ушли из выдачи', fmt(c.gone_comp), `сменили цену: ${fmt(c.price_comp)}`, '--comp')}
-    ${kpi('Активных объявлений', fmt(s.active_comp_ads), `продавцов: ${fmt(s.comp_sellers)}`, '--comp')}
-  </div>
-  <div class="grid cols-2 stack charts-first">
-    <div class="card"><h2>Мои просмотры и обращения</h2><div class="legend"><span><i class="sw-mine"></i>Просмотры</span><span><i class="sw-calls"></i>Показы телефона</span><span><i class="sw-msg"></i>Сообщения</span></div><div class="chart-box"><canvas id="ch-mine"></canvas></div></div>
-    <div class="card"><h2>Активность конкурентов</h2><div class="legend"><span><i class="sw-comp"></i>Новые объявления</span><span><i class="sw-comp-strong"></i>Поднятия</span></div><div class="chart-box"><canvas id="ch-comp"></canvas></div></div>
-  </div>
-  <div class="grid cols-2 stack">
-    <div class="card"><h2>Когда конкуренты поднимают объявления</h2><div class="muted small hint-line" id="hours-hint"></div><div class="hours" id="hours"></div><div class="hours-x">${Array.from({ length: 24 }, (_, i) => `<span>${i % 3 ? '' : i}</span>`).join('')}</div></div>
-    <div class="card"><h2>Последние события</h2><div id="ov-events"></div></div>
-  </div>`;
-  $('#ov').innerHTML = html;
-  killCharts();
-  if ($('#ov-field')) drawField($('#ov-field'), s.series, s.bucket);
-  const labels = s.series.map(r => bucketLabel(r.b, s.bucket));
-  charts.push(new Chart($('#ch-mine'), { type: 'bar', data: { labels, datasets: [barDs('Просмотры', s.series.map(r => r.views_mine), '--mine'), barDs('Показы телефона', s.series.map(r => r.calls_mine), '--color-s-calls'), barDs('Сообщения', s.series.map(r => r.msg_mine), '--color-s-msg')] }, options: baseChartOpts() }));
-  charts.push(new Chart($('#ch-comp'), { type: 'bar', data: { labels, datasets: [barDs('Новые', s.series.map(r => r.new_comp), '--comp'), barDs('Поднятия', s.series.map(r => r.bump_comp), '--color-comp-strong')] }, options: baseChartOpts() }));
-  const mx = Math.max(1, ...s.bump_hours);
-  $('#hours').innerHTML = s.bump_hours.map((n, h) => `<div style="height:${Math.max(2, n / mx * 100)}%" data-tip="${h}:00–${h}:59 — ${n} поднятий"></div>`).join('');
-  const top = s.bump_hours.map((n, h) => [n, h]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(x => x[0]);
-  $('#hours-hint').textContent = top.length ? `Чаще всего в ${top.map(x => x[1] + ':00').join(', ')}. Поднимай своё чуть позже пика, чтобы дольше оставаться сверху.` : 'Данных пока нет.';
-  const ev = await api('/events?important=1&days=' + state.days);
-  $('#ov-events').innerHTML = evList(ev.slice(0, 10)) || '<div class="empty">Событий пока нет</div>';
-}
-
-// standings rows show the first words of a title; the full title stays in the link's tooltip
 const shortTitle = s => { s = String(s ?? ''); return s.length > 44 ? s.slice(0, 42).trimEnd() + '…' : s; };
-function qCard(q) {
-  const ch = q.my_best != null && q.my_best_prev != null ? q.my_best_prev - q.my_best : null;
-  return `<div class="card q-card"><div class="q-top"><div><a class="q-name" href="${esc(q.url)}" target="_blank" rel="noopener" title="Открыть поиск на Kufar">${esc(q.name)}</a><div class="small dim meta q-meta">${q.total != null ? `<span>${fmt(q.total)} объявл.</span>` : ''}${q.median_price ? `<span>медиана ${price(q.median_price)}</span>` : ''}</div></div>
-    <div class="q-right"><div class="q-pos ${q.my_best == null ? 'none' : q.my_best <= 10 ? 'top' : ''}">${q.my_best ?? '—'}</div>
-    <div class="small">${ch == null ? '<span class="dim">моя позиция</span>' : ch === 0 ? '<span class="dim">за сутки без изм.</span>' : `<span class="${ch > 0 ? 'up' : 'down'}">${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)} за сутки</span>`}</div></div></div>
-    <ul class="q-list">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><a class="t" href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(shortTitle(t.subject))}</a><span class="dim">${price(t.price_byn)}</span></li>`).join('')}</ul></div>`;
+// any CSS colour (oklch included) → rgba() with the given alpha, read back through a 1px canvas
+const alpha = (color, a) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = color; c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = c.getImageData(0, 0, 1, 1).data; return `rgba(${r},${g},${b},${a})`; };
+const bucketLabel = (b, bucket) => bucket === 'hour' ? b.slice(11, 16) : b.slice(8, 10) + '.' + b.slice(5, 7);
+const PERIOD_NAME = { 1: 'предыдущие 24 ч', 7: 'предыдущие 7 дней', 30: 'предыдущие 30 дней', 90: 'предыдущие 90 дней', 180: 'предыдущие 180 дней' };
+
+/* A stat tile that says plainly what changed: the number for this period, then "+68 к 316 за предыдущие 7 дней".
+   lowerIsBetter flips the colour for places in search. */
+function stat(label, cur, prev, opt = {}) {
+  let sub = opt.hint ? `<span class="dim">${opt.hint}</span>` : '&nbsp;';
+  if (prev != null && cur != null && !opt.noCompare) {
+    const d = Math.round((cur - prev) * 10) / 10;
+    const good = opt.lowerIsBetter ? d < 0 : d > 0;
+    const sign = d > 0 ? '+' : d < 0 ? '−' : '±';
+    const pct = prev >= 5 && !opt.lowerIsBetter ? ` (${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.round(Math.abs(d) / prev * 100)}%)` : '';
+    const word = opt.lowerIsBetter ? (d < 0 ? `лучше на ${fmt(-d)}` : d > 0 ? `хуже на ${fmt(d)}` : 'без изменений') : `${sign}${fmt(Math.abs(d))}${pct}`;
+    sub = `<span class="chg ${d === 0 || opt.neutral ? 'flat' : good ? 'good' : 'bad'}">${word}</span> <span class="dim">было ${fmt(prev)}</span>`;
+  }
+  return `<div class="stat"><div class="stat-l">${label}</div><div class="stat-v">${cur == null ? '—' : opt.raw ?? fmt(cur)}</div><div class="stat-s">${sub}</div></div>`;
 }
+
+/* inline sparkline of my place in search: up on the chart = higher in search */
+function spark(points) {
+  if (!points || points.length < 2) return '<span class="spark none"></span>';
+  const ys = points.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), W = 88, H = 22;
+  const xy = ys.map((y, i) => [i / (ys.length - 1) * (W - 4) + 2, hi === lo ? H / 2 : 2 + (y - lo) / (hi - lo) * (H - 4)]);
+  const d = xy.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+  const [lx, ly] = xy[xy.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="${d}"/><circle cx="${lx}" cy="${ly}" r="2.5"/></svg>`;
+}
+
+/* ---------------- Обзор: blocks the owner can reorder, resize and hide ---------------- */
+const WIDGETS = {
+  'kpi-mine':   { title: 'Мои объявления', size: 'L' },
+  'positions':  { title: 'Позиции в поиске', size: 'L' },
+  'chart-mine': { title: 'Мои просмотры и обращения', size: 'M' },
+  'my-ads':     { title: 'Динамика моих объявлений', size: 'M' },
+  'chart-comp': { title: 'Активность конкурентов', size: 'M' },
+  'kpi-comp':   { title: 'Конкуренты', size: 'L' },
+  'bump-hours': { title: 'Когда конкуренты поднимают объявления', size: 'M' },
+  'events':     { title: 'Последние события', size: 'M' },
+};
+const SIZE_LABEL = { S: '⅓', M: '½', L: 'Вся ширина' };
+let layout = null, editMode = false, ovData = null;
+
+const defaultLayout = () => Object.entries(WIDGETS).map(([id, w]) => ({ id, size: w.size, hidden: false }));
+function mergeLayout(saved) {
+  const out = (saved || []).filter(x => WIDGETS[x.id]);
+  for (const d of defaultLayout()) if (!out.find(x => x.id === d.id)) out.push(d);
+  return out;
+}
+const saveLayout = () => api('/layout', { method: 'PUT', body: layout }).catch(e => toast('Не сохранилось: ' + e.message));
+
+async function pageOverview() {
+  view.innerHTML = `<div class="head"><div><h1>Обзор</h1><div class="muted small meta" id="ov-sub"></div></div>
+    <div class="row head-tools" id="ov-tools"><button type="button" class="btn sm" id="ov-edit">${editMode ? 'Готово' : 'Настроить вид'}</button></div></div>
+    <div id="ov-banners"></div><div id="ov-tray"></div><div class="board${editMode ? ' editing' : ''}" id="board"></div>`;
+  $('#ov-tools').prepend(periodSeg(pageOverview));
+  $('#ov-edit').onclick = () => { editMode = !editMode; pageOverview(); };
+  const [s, qs, sp, mine, ev, saved] = await Promise.all([api('/summary?days=' + state.days), api('/queries/overview'),
+    api('/sparks?days=' + state.days), api('/my-ads?days=' + state.days), api('/events?important=1&days=' + state.days), layout ? null : api('/layout')]);
+  if (!layout) layout = mergeLayout(saved);
+  ovData = { s, qs, sp, mine, ev };
+  const lr = s.last_run;
+  $('#ov-sub').innerHTML = lr ? `<span>Последний сбор ${esc(ago(lr.finished_at || lr.started_at))}</span><span>${esc(s.queries)} поисковых запросов</span>` : 'Сбора ещё не было';
+  let b = '';
+  if (lr && lr.status === 'error') b += `<div class="banner err"><b>Последний сбор не удался.</b> ${esc(lr.message)}</div>`;
+  else if (lr && lr.status === 'partial') b += `<div class="banner">Сбор прошёл частично: ${esc(lr.message)}</div>`;
+  if (!lr) b += `<div class="banner">Первый сбор идёт или ещё не начинался. Он займёт несколько минут; события появятся со второго сбора.</div>`;
+  if (lr && !s.has_counters) b += `<div class="banner">Просмотры и показы телефона твоих объявлений берутся из кабинета Kufar. Вставь токен входа (k_jwt) в <a href="#/settings">настройках</a>.</div>`;
+  else if ((s.cabinet_status || '').startsWith('ошибка')) b += `<div class="banner err">${esc(s.cabinet_status)}. <a href="#/settings">Обновить токен</a></div>`;
+  $('#ov-banners').innerHTML = b;
+  renderBoard();
+}
+
+function renderBoard() {
+  killCharts();
+  const board = $('#board'); if (!board) return;
+  const hidden = layout.filter(x => x.hidden);
+  $('#ov-tray').innerHTML = editMode ? `<div class="tray"><div><b>Настройка обзора.</b> Перетаскивай блоки за ⠿ или двигай стрелками, меняй ширину, скрывай лишнее. Сохраняется сразу, для всех устройств.</div>
+    <div class="row">${hidden.length ? '<span class="dim small">Скрытые:</span>' + hidden.map(x => `<button type="button" class="btn sm" data-show="${x.id}">+ ${esc(WIDGETS[x.id].title)}</button>`).join('') : '<span class="dim small">Скрытых блоков нет.</span>'}
+    <button type="button" class="btn sm ghost" id="ov-reset">Вернуть как было</button></div></div>` : '';
+  board.innerHTML = layout.filter(x => !x.hidden).map(x => `<section class="w w-${x.size}" data-w="${x.id}" ${editMode ? 'draggable="true"' : ''}>
+      ${editMode ? `<div class="w-bar"><span class="w-grip" title="Перетащить">⠿</span><span class="w-name">${esc(WIDGETS[x.id].title)}</span>
+        <span class="w-ctl"><button type="button" data-mv="-1" title="Выше">↑</button><button type="button" data-mv="1" title="Ниже">↓</button>
+        ${['S', 'M', 'L'].map(z => `<button type="button" data-sz="${z}" class="${x.size === z ? 'on' : ''}" title="Ширина">${SIZE_LABEL[z]}</button>`).join('')}
+        <button type="button" data-hide title="Скрыть">Скрыть</button></span></div>` : ''}
+      <div class="w-body" id="w-${x.id}"></div></section>`).join('') || '<div class="empty">Все блоки скрыты. Нажми «Настроить вид», чтобы вернуть.</div>';
+  for (const x of layout) if (!x.hidden) { try { RENDER[x.id]($('#w-' + x.id)); } catch (e) { $('#w-' + x.id).innerHTML = `<div class="banner err">${esc(e.message)}</div>`; } }
+  if (editMode) wireEdit(board);
+}
+
+function wireEdit(board) {
+  const idx = id => layout.findIndex(x => x.id === id);
+  const commit = () => { saveLayout(); renderBoard(); };
+  board.querySelectorAll('.w').forEach(el => {
+    const id = el.dataset.w;
+    el.querySelectorAll('[data-mv]').forEach(btn => btn.onclick = () => {
+      const vis = layout.filter(x => !x.hidden), i = vis.findIndex(x => x.id === id), j = i + +btn.dataset.mv;
+      if (j < 0 || j >= vis.length) return;
+      const a = idx(id), bI = idx(vis[j].id); [layout[a], layout[bI]] = [layout[bI], layout[a]]; commit();
+    });
+    el.querySelectorAll('[data-sz]').forEach(btn => btn.onclick = () => { layout[idx(id)].size = btn.dataset.sz; commit(); });
+    el.querySelector('[data-hide]').onclick = () => { layout[idx(id)].hidden = true; commit(); };
+    el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', id); el.classList.add('dragging'); });
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drop'); });
+    el.addEventListener('dragleave', () => el.classList.remove('drop'));
+    el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('drop');
+      const from = e.dataTransfer.getData('text/plain'); if (!from || from === id) return;
+      const [item] = layout.splice(idx(from), 1); layout.splice(idx(id), 0, item); commit(); });
+  });
+  document.querySelectorAll('[data-show]').forEach(btn => btn.onclick = () => { layout[idx(btn.dataset.show)].hidden = false; commit(); });
+  const r = $('#ov-reset'); if (r) r.onclick = () => { layout = defaultLayout(); commit(); };
+}
+
+const cmpNote = () => `за ${state.days === 1 ? '24 ч' : state.days + ' дн'}, «было» = ${PERIOD_NAME[state.days] || 'прошлый период'}`;
+const wHead = (title, extra = '') => `<div class="w-head"><h2>${title}</h2>${extra}</div>`;
+const RENDER = {
+  'kpi-mine'(el) {
+    const { s } = ovData, c = s.cur, p = s.prev, t = s.my_totals || {};
+    el.innerHTML = wHead('Мои объявления', `<span class="dim small">${cmpNote()} · всего сейчас ${fmt(t.views)} просмотров, ${fmt(t.calls)} показов телефона</span>`) + `<div class="stats">
+      ${stat('Просмотры', c.views_mine, p.views_mine)}
+      ${stat('Показы телефона', c.calls_mine, p.calls_mine)}
+      ${stat('Сообщения в чат', c.msg_mine, p.msg_mine)}
+      ${stat('В избранное', c.fav_mine, p.fav_mine)}
+      ${stat('Новые отзывы', c.review_mine, p.review_mine, { hint: s.my_reviews && s.my_reviews.r != null ? `всего ${fmt(s.my_reviews.r)}, оценка ${fmt(s.my_reviews.rt)}` : '' })}
+      ${stat('Мои поднятия', c.bump_mine, p.bump_mine, { hint: `активных объявлений: ${fmt(s.active_my_ads)}` })}</div>`;
+  },
+  'kpi-comp'(el) {
+    const { s } = ovData, c = s.cur, p = s.prev, N = { neutral: true };
+    el.innerHTML = wHead('Конкуренты', `<span class="dim small">${cmpNote()} · сейчас ${fmt(s.active_comp_ads)} объявлений у ${fmt(s.comp_sellers)} продавцов</span>`) + `<div class="stats">
+      ${stat('Новые объявления', c.new_comp, p.new_comp, N)}
+      ${stat('Поднятия', c.bump_comp, p.bump_comp, N)}
+      ${stat('Включили платное', c.promo_comp, p.promo_comp, N)}
+      ${stat('Новые отзывы', c.review_comp, p.review_comp, { ...N, hint: 'примерно = выполненные заказы' })}
+      ${stat('Сменили цену', c.price_comp, p.price_comp, N)}
+      ${stat('Ушли из выдачи', c.gone_comp, p.gone_comp, N)}</div>`;
+  },
+  'positions'(el) {
+    const { s, qs, sp } = ovData, pn = s.pos_now || {}, pt = s.pos_then || {};
+    const rows = qs.filter(q => q.enabled).map(q => {
+      const ch = q.my_best != null && q.my_best_prev != null ? q.my_best_prev - q.my_best : null;
+      const chTxt = ch == null ? '<span class="dim">—</span>' : ch === 0 ? '<span class="chg flat">без изм.</span>' : `<span class="chg ${ch > 0 ? 'good' : 'bad'}">${ch > 0 ? 'выше' : 'ниже'} на ${Math.abs(ch)}</span>`;
+      return `<details class="qr"><summary><span class="qr-name">${esc(q.name)}</span>${spark(sp[q.id])}
+          <span class="qr-pos ${q.my_best == null ? 'none' : q.my_best <= 3 ? 'top3' : q.my_best <= 10 ? 'top' : ''}">${q.my_best ?? '—'}</span><span class="qr-ch">${chTxt}</span></summary>
+        <div class="qr-more"><div class="dim small qr-meta">${q.total != null ? fmt(q.total) + ' объявлений' : ''}${q.median_price ? ' · медиана ' + price(q.median_price) : ''} · <a href="${esc(q.url)}" target="_blank" rel="noopener">открыть поиск на Kufar ↗</a></div>
+        <ol class="qr-top">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><a href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(t.subject)}</a><span>${price(t.price_byn)}</span></li>`).join('')}</ol></div></details>`;
+    }).join('');
+    el.innerHTML = wHead('Позиции в поиске', `<a class="small" href="#/positions">графики</a>`) +
+      `<div class="pos-sum">${stat('Среднее лучшее место', pn.v != null ? Math.round(pn.v * 10) / 10 : null, pt.v != null ? Math.round(pt.v * 10) / 10 : null, { lowerIsBetter: true })}
+        ${stat('В топ-3', pn.top3 ?? null, null, { raw: pn.n ? `${pn.top3 || 0}<small> из ${s.queries}</small>` : null })}
+        ${stat('В топ-10', pn.top10 ?? null, null, { raw: pn.n ? `${pn.top10 || 0}<small> из ${s.queries}</small>` : null })}</div>
+      <div class="qr-list">${[0, 1].map(() => '<div class="qr-head"><span>Запрос</span><span>Динамика</span><span>Место</span><span>За сутки</span></div>').join('')}${rows}</div>
+      <div class="dim small qr-foot">Нажми на запрос, чтобы увидеть первую пятёрку. На графике вверх = выше в поиске.</div>`;
+  },
+  'chart-mine'(el) {
+    const { s } = ovData, labels = s.series.map(r => bucketLabel(r.b, s.bucket));
+    el.innerHTML = wHead('Мои просмотры и обращения', `<span class="dim small">по ${s.bucket === 'hour' ? 'часам' : 'дням'}</span>`) +
+      `<div class="legend"><span><i class="sw-mine"></i>Просмотры</span></div><div class="chart-box short"><canvas></canvas></div>
+       <div class="legend sp-top"><span><i class="sw-calls"></i>Показы телефона</span><span><i class="sw-msg"></i>Сообщения</span></div><div class="chart-box mini"><canvas></canvas></div>`;
+    const [c1, c2] = el.querySelectorAll('canvas');
+    const mine = css('--mine');
+    charts.push(new Chart(c1, { type: 'line', data: { labels, datasets: [{ label: 'Просмотры', data: s.series.map(r => r.views_mine), borderColor: mine, backgroundColor: alpha(mine, .14), fill: true, tension: .3, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 }] }, options: baseChartOpts() }));
+    charts.push(new Chart(c2, { type: 'bar', data: { labels, datasets: [barDs('Показы телефона', s.series.map(r => r.calls_mine), '--color-s-calls'), barDs('Сообщения', s.series.map(r => r.msg_mine), '--color-s-msg')] }, options: baseChartOpts() }));
+  },
+  'chart-comp'(el) {
+    const { s } = ovData, labels = s.series.map(r => bucketLabel(r.b, s.bucket));
+    el.innerHTML = wHead('Активность конкурентов', `<span class="dim small">по ${s.bucket === 'hour' ? 'часам' : 'дням'}</span>`) +
+      `<div class="legend"><span><i class="sw-comp-strong"></i>Поднятия</span><span><i class="sw-new"></i>Новые объявления</span></div><div class="chart-box"><canvas></canvas></div>`;
+    const o = baseChartOpts(); o.scales.x.stacked = true; o.scales.y.stacked = true;
+    charts.push(new Chart($('canvas', el), { type: 'bar', data: { labels, datasets: [barDs('Поднятия', s.series.map(r => r.bump_comp), '--color-comp-strong'), barDs('Новые объявления', s.series.map(r => r.new_comp), '--color-s4')] }, options: o }));
+  },
+  'my-ads'(el) {
+    const { mine } = ovData;
+    const g = (tot, d) => `${fmt(tot)}${d ? ` <span class="chg good">+${fmt(d)}</span>` : ''}`;
+    el.innerHTML = wHead('Динамика моих объявлений', `<span class="dim small">всего и прирост за период</span>`) + (mine.length ? `<div class="tbl-wrap"><table class="tight"><thead><tr><th>Объявление</th><th class="num">Место</th><th class="num">Просм.</th><th class="num">Тел.</th><th class="num">Сообщ.</th></tr></thead><tbody>
+      ${mine.map(a => `<tr class="click" data-ad="${a.ad_id}"><td><div class="trunc" title="${esc(a.subject)}">${esc(a.subject)}</div></td><td class="num">${a.best_pos ?? '—'}</td><td class="num">${g(a.views, a.d_views)}</td><td class="num">${g(a.phone_views, a.d_calls)}</td><td class="num">${g(a.messages, a.d_msg)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Нет данных</div>');
+  },
+  'bump-hours'(el) {
+    const { s } = ovData, mx = Math.max(1, ...s.bump_hours);
+    const top = s.bump_hours.map((n, h) => [n, h]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(x => x[0]);
+    el.innerHTML = wHead('Когда конкуренты поднимают объявления') + `<div class="muted small hint-line">${top.length ? `Чаще всего в ${top.map(x => x[1] + ':00').join(', ')}. Поднимай своё чуть позже пика, чтобы дольше оставаться сверху.` : 'Данных пока нет.'}</div>
+      <div class="hours">${s.bump_hours.map((n, h) => `<div style="height:${Math.max(2, n / mx * 100)}%" data-tip="${h}:00–${h}:59 — ${n} поднятий"></div>`).join('')}</div>
+      <div class="hours-x">${Array.from({ length: 24 }, (_, i) => `<span>${i % 3 ? '' : i}</span>`).join('')}</div>`;
+  },
+  'events'(el) {
+    el.innerHTML = wHead('Последние события', `<a class="small" href="#/events">вся лента</a>`) + (evList(ovData.ev.slice(0, 10)) || '<div class="empty">Событий пока нет</div>');
+  },
+};
 
 function evList(ev) {
   return ev.map(e => { const [l, cls] = EV[e.type] || [e.type, ''];

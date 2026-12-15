@@ -114,6 +114,7 @@ DEFAULT_SETTINGS = {
     "request_delay_sec": "2.5",
     "proxy": "",
     "paused": "0",
+    "overview_layout": "",         # JSON list [{id, size, hidden}] set from the Обзор page
 }
 
 DEFAULT_QUERIES = [
