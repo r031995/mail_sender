@@ -42,17 +42,67 @@ function delta(cur, prev, inverse = false) {
 // the group heading names whose figures these are; the colour argument is kept for callers but no longer drawn
 const kpi = (label, val, sub, color) => `<div class="kpi"><div class="label">${label}</div><div class="val">${val}</div><div class="sub">${sub || '&nbsp;'}</div></div>`;
 
+// Cobalt charts: hairline grid, axis figures in JetBrains Mono, tooltips on graphite; every colour from the tokens
 function baseChartOpts(extra = {}) {
-  const grid = css('--line'), tick = css('--text-3');
+  const grid = css('--line'), tick = css('--text-3'), mono = css('--font-outlier');
   if (window.Chart) { Chart.defaults.font.family = css('--font-body'); Chart.defaults.font.size = 12; Chart.defaults.color = tick; }
   return { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
-    plugins: { legend: { display: false }, tooltip: { backgroundColor: css('--field'), titleColor: css('--text'), bodyColor: css('--text'), borderColor: grid, borderWidth: 1,
-      padding: 12, cornerRadius: 12, boxPadding: 4, usePointStyle: true, titleFont: { weight: '500' }, bodyFont: { weight: '400' } } },
-    elements: { point: { pointStyle: 'circle' } },
-    scales: { x: { grid: { display: false }, ticks: { color: tick, maxRotation: 0, autoSkipPadding: 16, padding: 6 }, border: { color: grid } },
-      y: { beginAtZero: true, grid: { color: grid, drawTicks: false }, ticks: { color: tick, precision: 0, padding: 8, maxTicksLimit: 5 }, border: { display: false } } }, ...extra };
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: css('--color-graphite'), titleColor: css('--color-graphite-ink'), bodyColor: css('--color-graphite-ink'), borderColor: css('--color-graphite-rule'), borderWidth: 1,
+      padding: 10, cornerRadius: 4, boxPadding: 4, boxWidth: 8, boxHeight: 8, usePointStyle: false, titleFont: { family: css('--font-body'), weight: '500' }, bodyFont: { family: mono, size: 12, weight: '400' } } },
+    elements: { point: { pointStyle: 'rect' } },
+    scales: { x: { grid: { display: false }, ticks: { color: tick, font: { family: mono, size: 11 }, maxRotation: 0, autoSkipPadding: 16, padding: 6 }, border: { color: css('--color-rule-2') } },
+      y: { beginAtZero: true, grid: { color: grid, drawTicks: false }, ticks: { color: tick, font: { family: mono, size: 11 }, precision: 0, padding: 8, maxTicksLimit: 5 }, border: { display: false } } }, ...extra };
 }
-const barDs = (label, data, color) => ({ label, data, backgroundColor: css(color), borderRadius: 4, borderSkipped: 'start', maxBarThickness: 18, categoryPercentage: .7, barPercentage: .88 });
+const barDs = (label, data, color) => ({ label, data, backgroundColor: css(color), borderRadius: 1, borderSkipped: 'start', maxBarThickness: 16, categoryPercentage: .7, barPercentage: .88 });
+
+/* ---------------- the field: the period's own traffic as an ASCII ground on the 8x16 cell ----------------
+   columns walk the period left to right; competitor bumps pile up as glyph mass, new competitor ads mark the crest,
+   my views run through it as the one cobalt trace. Script off: a dot grid on the same cell stands in. */
+const RAMP = ' .:-=+*#%@';
+function drawField(wrap, series, bucket) {
+  const ground = $('.field-ground', wrap), cv = $('canvas', ground); if (!cv || !series.length) return;
+  const ctx = cv.getContext('2d'), CW = 8, CH = 16;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tint = ['--color-glyph-1', '--color-glyph-2', '--color-glyph-3', '--color-glyph-4'].map(css), mineCol = css('--color-accent'), font = `13px ${css('--font-outlier')}`;
+  const bumps = series.map(r => +r.bump_comp || 0), fresh = series.map(r => +r.new_comp || 0), views = series.map(r => +r.views_mine || 0);
+  const mb = Math.max(1, ...bumps), mf = Math.max(1, ...fresh), mv = Math.max(1, ...views), hasViews = views.some(Boolean);
+  const at = (arr, f) => { const i = f * (arr.length - 1), a = Math.floor(i), b = Math.min(arr.length - 1, a + 1), k = (1 - Math.cos((i - a) * Math.PI)) / 2; return arr[a] + (arr[b] - arr[a]) * k; };
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, y, t) => { const s = Math.sin(x * 0.31 + t * 0.9) * Math.cos(y * 0.57 - t * 0.6) + Math.sin((x + y) * 0.13 + t * 0.4); return (s + 2) / 4; };
+  let cols = 0, rows = 0, lens = null, raf = 0, last = 0, seen = true;
+  const size = () => { const w = ground.clientWidth, h = ground.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); cols = Math.floor(w / CW); rows = Math.floor(h / CH); };
+  const frame = t => {
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let c = 0; c < cols; c++) {
+      const f = cols > 1 ? c / (cols - 1) : 0;
+      const hb = at(bumps, f) / mb * (rows - 1) * (0.72 + 0.56 * noise(c * 0.8, 3, t * 0.5)), hf = at(fresh, f) / mf, vr = rows - 1 - Math.round(at(views, f) / mv * (rows - 2)) ;
+      for (let r = 0; r < rows; r++) {
+        const y = rows - 1 - r; // r counts up from the baseline
+        const px = c * CW + CW / 2, py = y * CH + CH / 2;
+        const vf = at(views, f) / mv;
+        if (y === vr && hasViews && vf > 0.03) { ctx.fillStyle = mineCol; ctx.fillText(vf > 0.66 ? '=' : '-', px, py); continue; }
+        let d;
+        if (r < hb) d = (0.3 + 0.48 * (1 - r / Math.max(1, hb)) + 0.34 * (noise(c, r, t) - 0.5)) * (hash(c, r) > 0.08 ? 1 : 0.4);
+        else if (r < hb + 1 && hf > 0.15 && hash(c, r + 7) > 0.3) { ctx.fillStyle = tint[hf > 0.5 ? 3 : 2]; ctx.fillText('+', px, py); continue; }
+        else d = noise(c * 0.6, r, t) * 0.42 * (hash(c, r) > 0.6 ? 1 : 0);
+        if (lens) { const dx = (px - lens.x) / 56, dy = (py - lens.y) / 40, k = Math.max(0, 1 - dx * dx - dy * dy); d += k * 0.35; }
+        d = Math.max(0, Math.min(0.999, d)); if (d < 0.1) continue;
+        ctx.fillStyle = tint[Math.min(3, Math.floor(d * 4))];
+        ctx.fillText(RAMP[Math.floor(d * RAMP.length)], px, py);
+      }
+    }
+  };
+  const loop = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(loop); if (!seen || now - last < 33) return; last = now; frame(now / 2400); };
+  const start = () => { size(); ground.classList.add('live'); if (reduce) frame(0); else { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); } };
+  (document.fonts ? document.fonts.load(font).catch(() => {}) : Promise.resolve()).then(start);
+  new ResizeObserver(() => { if (!cv.isConnected) return; size(); if (reduce) frame(0); }).observe(ground);
+  new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(ground);
+  cv.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(); lens = reduce ? null : { x: e.clientX - b.left, y: e.clientY - b.top };
+    const i = Math.round((e.clientX - b.left) / b.width * (series.length - 1)), r = series[Math.max(0, Math.min(series.length - 1, i))];
+    ground.dataset.tip = `${bucketLabel(r.b, bucket)}: поднятий ${fmt(r.bump_comp)}, новых ${fmt(r.new_comp)}, моих просмотров ${fmt(r.views_mine)}`; });
+  cv.addEventListener('pointerleave', () => { lens = null; });
+}
 const bucketLabel = (b, bucket) => bucket === 'hour' ? b.slice(11, 16) : b.slice(8, 10) + '.' + b.slice(5, 7);
 
 /* ---------------- Обзор ---------------- */
@@ -70,6 +120,11 @@ async function pageOverview() {
   if (lr && !s.has_counters) html += `<div class="banner">Просмотры и показы телефона твоих объявлений берутся из кабинета Kufar. Вставь токен входа (k_jwt) в <a href="#/settings">настройках</a>.${s.cabinet_status ? ' Статус: ' + esc(s.cabinet_status) : ''}</div>`;
   else if ((s.cabinet_status || '').startsWith('ошибка')) html += `<div class="banner err">${esc(s.cabinet_status)}. <a href="#/settings">Обновить токен</a></div>`;
   const pn = s.pos_now || {}, pt = s.pos_then || {};
+  if (s.series.length) html += `<figure class="field" id="ov-field" aria-label="Трафик за период: поднятия и новые объявления конкурентов, мои просмотры">
+    <div class="field-ground"><canvas aria-hidden="true"></canvas></div>
+    <figcaption class="field-cap"><span>${esc(bucketLabel(s.series[0].b, s.bucket))}</span>
+      <span class="field-key"><span><code>%#*</code>поднятия конкурентов</span><span><code>+++</code>новые объявления</span><span class="k-mine"><code>==</code>мои просмотры</span></span>
+      <span>${esc(bucketLabel(s.series[s.series.length - 1].b, s.bucket))}</span></figcaption></figure>`;
   html += `<div class="section-title">Позиции по запросам <a class="small" href="#/positions">подробнее</a></div>
   <div class="standings">${qs.filter(q => q.enabled).map(qCard).join('')}</div>
   <div class="section-title">Мои объявления</div><div class="kpis k4">
@@ -100,6 +155,7 @@ async function pageOverview() {
   </div>`;
   $('#ov').innerHTML = html;
   killCharts();
+  if ($('#ov-field')) drawField($('#ov-field'), s.series, s.bucket);
   const labels = s.series.map(r => bucketLabel(r.b, s.bucket));
   charts.push(new Chart($('#ch-mine'), { type: 'bar', data: { labels, datasets: [barDs('Просмотры', s.series.map(r => r.views_mine), '--mine'), barDs('Показы телефона', s.series.map(r => r.calls_mine), '--color-s-calls'), barDs('Сообщения', s.series.map(r => r.msg_mine), '--color-s-msg')] }, options: baseChartOpts() }));
   charts.push(new Chart($('#ch-comp'), { type: 'bar', data: { labels, datasets: [barDs('Новые', s.series.map(r => r.new_comp), '--comp'), barDs('Поднятия', s.series.map(r => r.bump_comp), '--color-comp-strong')] }, options: baseChartOpts() }));
@@ -150,7 +206,7 @@ async function pagePositions() {
   const ts = [...new Set(d.points.map(p => p.ts))].sort();
   const mine = Object.values(byAd).filter(a => a.mine);
   const comp = Object.entries(byAd).filter(([, a]) => !a.mine).sort((a, b) => b[1].pts.length - a[1].pts.length).slice(0, 3).map(x => x[1]);
-  // my ads on the coral ramp, competitors on the warm-grey ramp, dashed
+  // my ads on the cobalt ramp, competitors on the blue-grey ramp, dashed
   const mineCols = ['--color-mine', '--color-mine-2', '--color-mine-3'].map(css);
   const compCols = ['--color-comp-strong', '--color-comp', '--color-comp-soft'].map(css);
   const ds = [...mine.map((a, i) => ({ a, color: mineCols[i % 3], dash: [] })), ...comp.map((a, i) => ({ a, color: compCols[i % 3], dash: [5, 4] }))]

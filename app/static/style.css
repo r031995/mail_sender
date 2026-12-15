@@ -302,6 +302,7 @@ pre.log { background: var(--color-graphite); color: var(--color-graphite-ink); b
   h1 { font-size: var(--text-2xl); }
   .card { padding: var(--space-md); }
   .field-ground { height: calc(var(--cell-h) * 6); }
+  .field-key { order: 3; flex: 1 1 100%; }
   .kpis, .kpis.k4, .kpis.k6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis > .kpi { padding: var(--space-sm) var(--space-md); box-shadow: 0 -1px 0 var(--line); }
   .kpis > .kpi:nth-child(odd) { box-shadow: 0 -1px 0 var(--line); }
