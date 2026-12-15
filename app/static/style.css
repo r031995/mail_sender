@@ -104,3 +104,8 @@ pre.log { background: var(--surface); border: 1px solid var(--line); border-radi
   .shell { grid-template-columns: 1fr; } .side { position: static; height: auto; }
   nav { flex-direction: row; flex-wrap: wrap; } main { padding: 16px; } .form { grid-template-columns: 1fr; }
 }
+.q-card .q-name { color: var(--text); font-weight: 700; }
+.q-card .q-name:hover { color: var(--accent); }
+.q-list li a.t { color: var(--text); }
+.q-list li a.t:hover { color: var(--accent); }
+.q-list li.me a.t { color: var(--mine); font-weight: 600; }

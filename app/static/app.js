@@ -108,10 +108,10 @@ async function pageOverview() {
 
 function qCard(q) {
   const ch = q.my_best != null && q.my_best_prev != null ? q.my_best_prev - q.my_best : null;
-  return `<div class="card q-card"><div class="q-top"><div><b>${esc(q.name)}</b><div class="small dim">${q.total != null ? fmt(q.total) + ' объявл.' : ''} ${q.median_price ? '· медиана ' + price(q.median_price) : ''}</div></div>
+  return `<div class="card q-card"><div class="q-top"><div><a class="q-name" href="${esc(q.url)}" target="_blank" rel="noopener" title="Открыть поиск на Kufar">${esc(q.name)} ↗</a><div class="small dim">${q.total != null ? fmt(q.total) + ' объявл.' : ''} ${q.median_price ? '· медиана ' + price(q.median_price) : ''}</div></div>
     <div style="text-align:right"><div class="q-pos" style="color:${q.my_best == null ? 'var(--text-3)' : q.my_best <= 10 ? 'var(--mine)' : 'var(--text)'}">${q.my_best ?? '—'}</div>
     <div class="small">${ch == null ? '<span class="dim">моя позиция</span>' : ch === 0 ? '<span class="dim">за сутки без изм.</span>' : `<span class="${ch > 0 ? 'up' : 'down'}">${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)} за сутки</span>`}</div></div></div>
-    <ul class="q-list">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><span class="t" title="${esc(t.subject)}">${esc(t.subject)}</span><span class="dim">${price(t.price_byn)}</span></li>`).join('')}</ul></div>`;
+    <ul class="q-list">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><a class="t" href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(t.subject)}</a><span class="dim">${price(t.price_byn)}</span></li>`).join('')}</ul></div>`;
 }
 
 function evList(ev) {
@@ -132,11 +132,11 @@ async function pagePositions() {
     <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><select id="pq" style="max-width:320px">${qs.map(q => `<option value="${q.id}" ${q.id === sel ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select><span id="pseg"></span></div>
     <div class="legend" id="plegend"></div><div class="chart-box" style="height:300px"><canvas id="ch-pos"></canvas></div></div>
     <div class="card tbl-wrap"><table><thead><tr><th>Запрос</th><th class="num">Моя позиция</th><th class="num">Сутки назад</th><th class="num">Всего</th><th class="num">Платных в топе</th><th class="num">Медиана цены</th><th>Лидер выдачи</th></tr></thead><tbody>
-    ${qs.map(q => `<tr class="click" data-q="${q.id}"><td>${esc(q.name)} ${q.enabled ? '' : '<span class="pill">выкл</span>'}</td><td class="num"><b>${q.my_best ?? '—'}</b></td><td class="num dim">${q.my_best_prev ?? '—'}</td><td class="num">${fmt(q.total)}</td><td class="num">${fmt(q.paid_count)}</td><td class="num">${q.median_price ? price(q.median_price) : '—'}</td><td class="trunc">${q.top[0] ? esc(q.top[0].subject) + ' <span class="dim">' + price(q.top[0].price_byn) + '</span>' : '—'}</td></tr>`).join('')}
+    ${qs.map(q => `<tr class="click" data-q="${q.id}"><td><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.name)} ↗</a> ${q.enabled ? '' : '<span class="pill">выкл</span>'}</td><td class="num"><b>${q.my_best ?? '—'}</b></td><td class="num dim">${q.my_best_prev ?? '—'}</td><td class="num">${fmt(q.total)}</td><td class="num">${fmt(q.paid_count)}</td><td class="num">${q.median_price ? price(q.median_price) : '—'}</td><td class="trunc">${q.top[0] ? `<a href="${esc(q.top[0].link)}" target="_blank" rel="noopener">${esc(q.top[0].subject)}</a> <span class="dim">${price(q.top[0].price_byn)}</span>` : '—'}</td></tr>`).join('')}
     </tbody></table></div>`;
   $('#pseg').append(periodSeg(pagePositions));
   $('#pq').onchange = e => { localStorage.setItem('pos-q', e.target.value); pagePositions(); };
-  view.querySelectorAll('tr[data-q]').forEach(tr => tr.onclick = () => { localStorage.setItem('pos-q', tr.dataset.q); pagePositions(); });
+  view.querySelectorAll('tr[data-q]').forEach(tr => tr.onclick = e => { if (e.target.closest('a')) return; localStorage.setItem('pos-q', tr.dataset.q); pagePositions(); });
   if (!sel) return;
   const d = await api(`/positions/${sel}?days=${state.days}`);
   const byAd = {};
