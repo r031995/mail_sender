@@ -1,9 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import Photo from '../components/Photo.astro';
 import ContactClose from '../components/ContactClose.astro';
 import { contacts } from '../data';
-import { photos } from '../photos';
 const jobs = [
   {
     when: 'Сейчас', place: 'Минск', org: '7level', role: 'Основатель, руководитель IT-сервиса',
@@ -29,7 +27,7 @@ const jobs = [
   },
   {
     when: '', place: 'Минск', org: 'ИИЦ по налогам и сборам', role: 'Руководитель отдела',
-    facts: [['7', 'человек в команде'], ['Proxmox 9', 'виртуализация'], ['PostgreSQL', 'многоузловой']],
+    facts: [['7', 'человек в команде']], tags: ['Proxmox 9', 'PostgreSQL, многоузловой'],
     items: [
       'Сопровождал инфраструктуру на Proxmox 9 и PostgreSQL на множестве узлов, резервное копирование',
       'Мониторинг на Grafana и Prometheus, очереди RabbitMQ, пайплайны Apache Airflow',
@@ -40,7 +38,7 @@ const jobs = [
   },
   {
     when: '2015‑2016', place: 'Москва', org: 'МГСУ', role: 'Руководитель проекта колл-центра приёмной комиссии',
-    facts: [['Infinity', 'платформа колл-центра'], ['API', 'обмен с 1С']],
+    facts: [], tags: ['Infinity, платформа колл-центра', 'API, обмен с 1С'],
     items: [
       'Запустил колл-центр и электронную очередь для приёмной кампании университета',
       'Учёт обращений в самой системе колл-центра, передача данных в 1С через API',
@@ -48,7 +46,7 @@ const jobs = [
   },
   {
     when: '2010‑2012', place: 'Москва', org: 'AlexInterior', role: 'Заместитель директора',
-    facts: [['ПВХ-окна', 'студия и производство']],
+    facts: [], tags: ['ПВХ-окна, студия и производство'],
     items: ['Руководил студией пластиковых окон, работал с производством, продажами и командой'],
   },
 ];
@@ -58,9 +56,9 @@ const skills = [
   ['AI и автоматизация', 'n8n, OpenRouter, локальные модели (Ollama, Open WebUI), голосовые ассистенты, Python. Работаю с Claude Code и Codex.'],
   ['Управление', 'Команды до 12 человек, найм и обучение в каждой компании, Bitrix24, Jira, Trello, регламенты и шаблоны поддержки.'],
 ];
-const lab = ['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open WebUI', 'Ollama'];
+const lab = [['Proxmox', 'виртуализация'], ['Docker', 'контейнеры'], ['Immich', 'фотоархив'], ['Jellyfin', 'медиатека'], ['n8n', 'автоматизация'], ['Zoraxy', 'обратный прокси'], ['Open WebUI', 'интерфейс к LLM'], ['Ollama', 'локальные модели']];
 ---
-<Base title="Опыт" description="Руслан Гимранов, основатель 7level: руководство IT-сервисом, техподдержкой и инфраструктурой, AI-автоматизация в продакшене, Proxmox, PostgreSQL, n8n." page="opyt" credits={[photos.racks]}>
+<Base title="Опыт" description="Руслан Гимранов, основатель 7level: руководство IT-сервисом, техподдержкой и инфраструктурой, AI-автоматизация в продакшене, Proxmox, PostgreSQL, n8n." page="opyt">
   <section class="container hero hero--banner" aria-labelledby="hero-title">
     <h1 id="hero-title">Семь уровней: от розетки до AI</h1>
     <p class="lead">Руководил IT-сервисом, поддержкой и инфраструктурой. Сам собираю серверы, пишу SQL и Python и запускаю AI в продакшен.</p>
@@ -84,7 +82,8 @@ const lab = ['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open W
           </div>
           <div class="job-what">
             <h4>{j.role}</h4>
-            <dl class="facts">{j.facts.map(([a, b]) => <div><dt>{b}</dt><dd>{a}</dd></div>)}</dl>
+            {j.facts.length > 0 && <dl class="facts">{j.facts.map(([a, b]) => <div><dt>{b}</dt><dd>{a}</dd></div>)}</dl>}
+            {j.tags && <ul class="tags" role="list">{j.tags.map((t) => <li class="tag">{t}</li>)}</ul>}
             <ul class="bullets" role="list">{j.items.map((i) => <li>{i}</li>)}</ul>
           </div>
         </li>
@@ -102,13 +101,12 @@ const lab = ['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open W
     </div>
   </section>
 
-  <section class="container section--l showcase" aria-labelledby="lab-title">
+  <section class="container section--l" aria-labelledby="lab-title">
     <div class="head-split">
       <h2 id="lab-title">Два сервера Proxmox, которые я собрал сам</h2>
       <p>Железо подбирал и настраивал сам. Несколько лет в продакшене работают сервисы в Docker с настроенными резервными копиями. Этот сайт тоже живёт в отдельном контейнере на моём NUC.</p>
     </div>
-    <Photo photo={photos.racks} ratio="21 / 9" />
-    <ul class="tags" role="list" aria-label="Сервисы домашней лаборатории" style="margin-top: var(--space-lg)">{lab.map((t) => <li class="tag">{t}</li>)}</ul>
+    <ul class="trio four lab" role="list" aria-label="Сервисы домашней лаборатории">{lab.map(([t, r]) => <li><h3>{t}</h3><p>{r}</p></li>)}</ul>
   </section>
 
   <section class="container" aria-labelledby="ai-title">
@@ -117,6 +115,11 @@ const lab = ['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open W
         <h2 id="ai-title">От звонка до решённой заявки</h2>
         <p>Так работала автоматизация поддержки, которую я запустил в Эрком Групп: голосовой ассистент отвечает клиенту, n8n и LLM готовят ответы операторам в Zammad.</p>
       </div>
+      <ol class="steps steps--three">
+        <li><h3>Звонок</h3><p>Голосовой ассистент на линии называет статус заказа и сам выполняет действия.</p></li>
+        <li><h3>n8n и LLM</h3><p>Модели через OpenRouter готовят подсказки ответов.</p></li>
+        <li><h3>Zammad</h3><p>Оператор отвечает клиенту по готовой подсказке.</p></li>
+      </ol>
     </div>
   </section>
 

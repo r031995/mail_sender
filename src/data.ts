@@ -4,7 +4,7 @@ export const contacts = {
   phoneHref: 'tel:+375257738113',
   tg: '@rusminsk031',
   tgHref: 'https://t.me/rusminsk031',
-  address: 'Минск, Игуменский тракт, 16',
+  address: 'Минск, Игуменский тракт,\u00a016',
   github: 'https://github.com/r031995',
 };
 

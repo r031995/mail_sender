@@ -9,6 +9,7 @@
 /* Hallmark · reworded "Что я делаю" to "Что можно мне поручить", "IT-отдел по подписке" folded into the audit register, "28 организаций и ~350 пользователей" and "10+" set as one statement · craft 6 refuses category heads; the figure row became a sentence (draw left out Figures) */
 /* Hallmark · dropped horizontal-dark.svg · the same brand-kit logo now ships as its light-paper variant horizontal-color.svg, unchanged */
 /* Hallmark · dropped "Опыт и проекты", "Услуги", "Связь" · the footer is a signed letter close with plain link lists, and the experience card became the statement link on / */
+/* Hallmark · reworded "Свой IT-отдел без найма в штат" to "Свой IT‑отдел без найма в штат" · F26, a non-breaking hyphen keeps IT and отдел on one line */
 /* Hallmark · waive 44c · Banner posture on /uslugi and /opyt · the service finder and the work record start inside the first screen on purpose */
 /* Hallmark · dismissed 77 · /kontakty and /uslugi are a contact page and one catalogue of seven service sections, not landing strips */
 /* Hallmark · dismissed 49 · .btn already sets white-space: nowrap on the audit button */
@@ -39,7 +40,7 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .btn--quiet { background: var(--color-paper); color: var(--color-ink); border-color: var(--color-rule); }
 .btn--quiet:hover { background: var(--color-paper-2); border-color: var(--color-muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
-.link { color: var(--color-ink); font-weight: var(--strong-weight); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.25em; transition: text-decoration-color var(--dur-micro) var(--ease-out); }
+.link { color: var(--color-ink); font-size: var(--text-md); font-weight: var(--strong-weight); text-decoration: underline; text-decoration-color: var(--color-muted); text-underline-offset: 0.25em; transition: text-decoration-color var(--dur-micro) var(--ease-out); }
 .link:hover { text-decoration-color: var(--color-accent); }
 .link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--space-2xs); }
 
@@ -216,6 +217,11 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .band-ink .grid { row-gap: var(--space-xl); align-items: end; }
 .band-ink .grid > h2 { grid-column: 1 / span 6; }
 .band-ink .grid > p { grid-column: 8 / -1; }
+.band-ink .steps { margin-top: var(--space-2xl); }
+.band-ink .steps > li { border-top-color: var(--color-paper-3); }
+.band-ink .steps > li::before, .band-ink .steps h3 { color: var(--color-paper); }
+.steps--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lab > li { min-height: 0; padding-bottom: var(--space-lg); }
 .band-ink .tag { background: var(--color-ink-2); color: var(--color-paper); }
 
 /* ---- /kontakty -------------------------------------------------------------------- */

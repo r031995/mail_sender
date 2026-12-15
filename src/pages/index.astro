@@ -43,7 +43,7 @@ const arrow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" strok
     </div>
   </section>
 
-  <section class="container section showcase" aria-label="Сеть офиса">
+  <section class="container section--s showcase" aria-label="Сеть офиса">
     <Photo photo={photos.switches} ratio="21 / 9" />
     <p class="caption">Компьютеры, сеть, принтеры, кассы и камеры офиса на одном обслуживании.</p>
   </section>
@@ -60,7 +60,8 @@ const arrow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" strok
     </ul>
   </section>
 
-  <section class="container section--l" id="process" aria-labelledby="process-title">
+  <section class="container" id="process" aria-labelledby="process-title">
+    <div class="well">
     <div class="head">
       <h2 id="process-title">Прозрачно на каждом шаге</h2>
       <p class="lead">Вы всегда знаете, что происходит с техникой и за что платите. Никаких «заодно поменяли» без согласования.</p>
@@ -68,9 +69,10 @@ const arrow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" strok
     <ol class="steps">
       {steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}
     </ol>
+    </div>
   </section>
 
-  <section class="container section" aria-label="Опыт">
+  <section class="container section--l" aria-label="Опыт">
     <p class="statement">Больше десяти лет в IT. Руководил командой из 12 инженеров: 28 организаций и около 350 пользователей на поддержке.</p>
     <p class="statement-foot"><a class="link" href="/opyt/">Где работал и что запускал</a></p>
   </section>

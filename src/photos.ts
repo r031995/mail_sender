@@ -23,11 +23,4 @@ export const photos: Record<string, Photo> = {
     srcset: thumb('2/25/Acer_Swift_3_rear-right_edge.jpg', 'Acer_Swift_3_rear-right_edge.jpg'), width: 3825, height: 2550, position: '60% 50%',
     author: 'Bobulous', license: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Acer_Swift_3_rear-right_edge.jpg',
   },
-  racks: {
-    slot: 'homelab', alt: 'Серверные стойки с индикаторами состояния',
-    dataAlt: 'Ваша домашняя лаборатория: два сервера Proxmox',
-    src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/NOIRLab_HQ_Server_Racks_%286V6A0395-CC%29.jpg/1920px-NOIRLab_HQ_Server_Racks_%286V6A0395-CC%29.jpg',
-    srcset: thumb('f/f0/NOIRLab_HQ_Server_Racks_%286V6A0395-CC%29.jpg', 'NOIRLab_HQ_Server_Racks_%286V6A0395-CC%29.jpg'), width: 5167, height: 3445, position: '50% 50%',
-    author: 'NOIRLab/NSF/AURA/T. Slovinský', license: 'CC BY 4.0', page: 'https://commons.wikimedia.org/wiki/File:NOIRLab_HQ_Server_Racks_(6V6A0395-CC).jpg',
-  },
 };

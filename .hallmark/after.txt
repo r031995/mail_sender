@@ -1,0 +1,19 @@
+render tier: 25 screenshots in E:\site-7level-hallmark\.hallmark\shots (1280x800, 1440x900, 1920x1080 folds; 1440 and 375 full pages)
+src\styles\tokens.css
+  WAIVED 22 :13 zero-chroma oklch(16% 0 0) (--color-ink on :root)
+  WAIVED 22 :13 zero-chroma oklch(28% 0 0) (--color-ink-2 on :root)
+  WAIVED 22 :13 zero-chroma oklch(44% 0 0) (--color-muted on :root)
+http://127.0.0.1:3030/opyt/
+  WAIVED 44c :1 [1440px] hero ends at 550px of a 900px screen
+http://127.0.0.1:3030/uslugi/
+  WAIVED 44c :1 [1440px] hero ends at 564px of a 900px screen
+  DISMISSED 77 :1 [1440px] 4 sections, hero and footer included
+src\components\ContactClose.astro
+  DISMISSED 49 :20 long clickable label "Составить сообщение о проблеме" without nowrap
+src\pages\index.astro
+  DISMISSED 49 :31 long clickable label "Заказать бесплатную оценку" without nowrap
+http://127.0.0.1:3030/kontakty/
+  DISMISSED 77 :1 [1440px] 3 sections, hero and footer included
+sloplint: 0 FAIL, 0 WARN, 5 WAIVED, 4 DISMISSED across 12 file(s) and 5 URL(s).
+kept: links 29/29, fields 2/10 (8 dropped on record), headings 38/48 (10 dropped on record), figures 6/7 (1 dropped on record); before 63 FAIL, 69 REFLEX, now 0 FAIL, 0 REFLEX
+compare: .hallmark\compare.html shows before and after side by side

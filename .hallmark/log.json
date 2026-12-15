@@ -1,0 +1,35 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
+  "shape": "Marquee Hero",
+  "theme": "ink",
+  "axes": "light/grotesk-sans/chromatic-teal",
+  "hero": "Counter",
+  "nav": "search-led bar",
+  "footer": "letter close",
+  "imagery": "photographs, library 2, muted",
+  "photos": [
+   "Network_switches.jpg",
+   "Acer_Swift_3_rear-right_edge.jpg"
+  ],
+  "entry": "draw 777c34",
+  "fingerprint": "counter-hero/register/showcase/index-rows/steps-well/statement/contact-close",
+  "sections": [
+   "Hero with audit register",
+   "Showcase photo",
+   "Services index",
+   "Steps in well",
+   "Statement",
+   "Contact close"
+  ],
+  "signature": "the free office audit as a ruled register with state pills",
+  "waived": [
+   "22",
+   "44c"
+  ],
+  "prompt": "7level IT service Minsk: office IT servicing, CCTV, AI agents; calm, thin type, rounded",
+  "date": "2026-12-15"
+ }
+]
