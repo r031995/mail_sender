@@ -1,0 +1,30 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "coral",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "none (app)",
+  "nav": "kept sidebar, soft panel; scrolling strip under 60rem",
+  "footer": "none (app)",
+  "imagery": "none",
+  "photos": [],
+  "entry": "standings first",
+  "fingerprint": "standings-first overview, stat rows on wells, coral mine vs warm-grey competitors",
+  "sections": [
+   "standings",
+   "my stats",
+   "competitor stats",
+   "charts",
+   "hours + events"
+  ],
+  "signature": "the standings: each query top five with my place pressed in coral",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "private analytics dashboard: my classified ads search positions against competitors",
+  "date": "2026-12-15"
+ }
+]
