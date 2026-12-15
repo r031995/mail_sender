@@ -2,8 +2,9 @@
  * nav: kept sidebar (8 destinations), a soft panel; a scrolling strip under 60rem · signature: the standings, each query's top five with my place pressed in coral · states: loading (kept: blank until data), empty, error, full
  * axes: light/grotesk-sans/warm · posture: restrained · modes: light+dark · faces: system (Segoe UI Variable, SF, Roboto) at 300/400/500 for the owner's thin type · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, an app shell is familiar by design; the standings lead the overview instead of a stat wall */
-/* Hallmark · waive 49b · query names in the standings are the owner's own search phrases and wrap to a second line at 320px rather than being cut */
-/* Hallmark · dismissed render · the disk render of index.html cannot reach /static/style.css; the URL render through the preview server is the real one */
+/* Hallmark · waive 49b · a.q-name is a query title link, not a control · the owner's search phrases wrap to a second line in the standings card at 320px rather than being cut */
+/* Hallmark · dismissed render · the disk render of index.html cannot reach /static/style.css (49a, 39b there are the unstyled fallback); the URL render through the preview server is the real one */
+/* Hallmark · dismissed F25 · the competitors table pins its first column (the seller) on phones; the figures scroll beside it */
 /* Hallmark · reworded "Открыть на Kufar ↗" to "Открыть на Kufar" and dropped the ↗ after query names · 63 names arrows glued to link text */
 /* Hallmark · reworded the " · " joins in meta lines into separate spans · 63 names middle-dot meta strings */
 @import url("./tokens.css");
@@ -48,7 +49,7 @@ main { min-width: 0; padding: var(--space-lg) var(--space-sm) var(--space-2xl); 
 
 /* ---------- page head ---------- */
 .head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-lg); flex-wrap: wrap; }
-.head > div:first-child { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
+.head > div:first-child { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
 .head .muted.small { max-width: 72ch; }
 .meta { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); row-gap: 0; }
 .section-title { display: flex; align-items: baseline; gap: var(--space-sm); margin: var(--space-xl) 0 var(--space-sm); font-size: var(--text-md); font-weight: var(--weight-regular); color: var(--text-2); }
@@ -79,9 +80,9 @@ main { min-width: 0; padding: var(--space-lg) var(--space-sm) var(--space-2xl); 
 .seg button.on { background: var(--field); color: var(--text); box-shadow: var(--shadow-card); }
 .seg button:focus-visible { outline-offset: -2px; }
 
-input, select, textarea { width: 100%; min-height: 40px; padding: var(--space-xs) var(--space-sm); font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: var(--radius-control);
+input, select, textarea { width: 100%; min-height: 40px; padding: var(--space-xs) var(--space-sm); font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--field); border: 1px solid var(--color-field-edge); border-radius: var(--radius-control);
   transition: border-color var(--dur-micro) var(--ease-out); }
-input:hover, select:hover, textarea:hover { border-color: var(--color-rule-2); }
+input:hover, select:hover, textarea:hover { border-color: var(--text-2); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; }
 input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
 input::placeholder, textarea::placeholder { color: var(--text-3); }
@@ -190,7 +191,7 @@ td.num, th.num { text-align: right; }
 .q-list li { min-width: 0; }
 .q-list li { display: flex; align-items: baseline; gap: var(--space-xs); padding: var(--space-2xs) var(--space-xs); border-radius: 10px; }
 .q-list li b { width: 20px; color: var(--text-3); font-weight: var(--weight-regular); text-align: right; flex: none; font-variant-numeric: tabular-nums; }
-.q-list li .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.q-list li .t { flex: 1; min-width: 0; color: var(--text); overflow-wrap: anywhere; line-height: 1.4; }
 .q-list li a.t:hover { color: var(--accent); }
 .q-list li > span { flex: none; font-variant-numeric: tabular-nums; }
 .q-list li.me { background: color-mix(in oklab, var(--mine) 14%, var(--surface)); }
@@ -201,8 +202,8 @@ td.num, th.num { text-align: right; }
 .ev:last-child { border-bottom: 0; }
 .ev-time { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ev-tags { display: inline-flex; gap: var(--space-2xs); }
-.ev-subj { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-.ev-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); text-align: right; }
+.ev-subj { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.ev-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-3); text-align: right; }
 
 /* ---------- prices ---------- */
 .spread { position: relative; height: 18px; background: var(--surface-2); border-radius: var(--radius-pill); }
@@ -234,6 +235,9 @@ td.mine-price { color: var(--mine); }
 .ad-head { display: flex; align-items: flex-start; gap: var(--space-md); }
 .ad-head img { width: 112px; height: 84px; object-fit: cover; border-radius: var(--radius-inner); flex: none; }
 .ad-head .meta { margin-top: var(--space-2xs); }
+.ad-head a, td > a[target] { text-decoration: underline; text-decoration-color: var(--color-rule-2); }
+.ad-head a:hover, td > a[target]:hover { text-decoration-color: var(--accent); }
+.drawer .kpi .label { min-height: 0; }
 .seller-tools { margin: var(--space-md) 0 var(--space-sm); }
 
 .tip { position: fixed; z-index: var(--z-tooltip); pointer-events: none; background: var(--field); color: var(--text); padding: var(--space-xs) var(--space-sm); border-radius: 10px; font-size: var(--text-sm); box-shadow: var(--shadow-float); max-width: 320px; }
@@ -272,6 +276,10 @@ pre.log { background: var(--surface); color: var(--text-2); border-radius: var(-
   .ev-subj { grid-column: 1 / -1; }
   .ev-meta { grid-column: 1 / -1; text-align: left; }
   .head { align-items: flex-start; }
+  .tbl-wrap th:first-child, .tbl-wrap td:first-child { position: sticky; left: 0; z-index: var(--z-base); background: var(--surface); min-width: 150px; max-width: 190px; box-shadow: 1px 0 0 var(--line); }
+  .tbl-wrap .mine-row td:first-child { background: color-mix(in oklab, var(--mine) 9%, var(--surface)); }
+  .tbl-wrap .trunc { max-width: 170px; }
+  .qtable td:first-child, .qtable th:first-child { min-width: 48px; max-width: 48px; }
   .toast { left: var(--space-md); right: var(--space-md); bottom: var(--space-md); }
 }
 @media (hover: none) { tr.click:hover td { background: none; } .mine-row:hover td { background: color-mix(in oklab, var(--mine) 9%, var(--surface)); } }

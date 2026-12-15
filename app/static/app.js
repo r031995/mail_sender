@@ -111,12 +111,14 @@ async function pageOverview() {
   $('#ov-events').innerHTML = evList(ev.slice(0, 10)) || '<div class="empty">Событий пока нет</div>';
 }
 
+// standings rows show the first words of a title; the full title stays in the link's tooltip
+const shortTitle = s => { s = String(s ?? ''); return s.length > 44 ? s.slice(0, 42).trimEnd() + '…' : s; };
 function qCard(q) {
   const ch = q.my_best != null && q.my_best_prev != null ? q.my_best_prev - q.my_best : null;
   return `<div class="card q-card"><div class="q-top"><div><a class="q-name" href="${esc(q.url)}" target="_blank" rel="noopener" title="Открыть поиск на Kufar">${esc(q.name)}</a><div class="small dim meta q-meta">${q.total != null ? `<span>${fmt(q.total)} объявл.</span>` : ''}${q.median_price ? `<span>медиана ${price(q.median_price)}</span>` : ''}</div></div>
     <div class="q-right"><div class="q-pos ${q.my_best == null ? 'none' : q.my_best <= 10 ? 'top' : ''}">${q.my_best ?? '—'}</div>
     <div class="small">${ch == null ? '<span class="dim">моя позиция</span>' : ch === 0 ? '<span class="dim">за сутки без изм.</span>' : `<span class="${ch > 0 ? 'up' : 'down'}">${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)} за сутки</span>`}</div></div></div>
-    <ul class="q-list">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><a class="t" href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(t.subject)}</a><span class="dim">${price(t.price_byn)}</span></li>`).join('')}</ul></div>`;
+    <ul class="q-list">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><a class="t" href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(shortTitle(t.subject))}</a><span class="dim">${price(t.price_byn)}</span></li>`).join('')}</ul></div>`;
 }
 
 function evList(ev) {
@@ -124,7 +126,7 @@ function evList(ev) {
     return `<div class="ev">
       <span class="ev-time">${dt(e.ts)}</span>
       <span class="ev-tags"><span class="pill ${cls}">${l}${e.type === 'views' || e.type === 'calls' || e.type === 'fav' ? ' +' + fmt(e.value) : ''}</span>${e.is_mine ? '<span class="pill mine">моё</span>' : ''}</span>
-      <a class="ev-subj" href="#" data-ad="${e.ad_id}" title="${esc(e.subject)}">${esc(e.subject || e.ad_id)}</a>
+      <a class="ev-subj" href="#" data-ad="${e.ad_id}" title="${esc(e.subject)}">${esc(shortTitle(e.subject || e.ad_id))}</a>
       <span class="ev-meta">${esc(e.type === 'promo' ? paidLabel(e.details) : e.type === 'price' ? e.details : (e.seller || ''))}</span></div>`; }).join('');
 }
 
