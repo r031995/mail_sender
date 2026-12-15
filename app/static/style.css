@@ -47,7 +47,7 @@ nav a:active { background: var(--color-rule); color: var(--text); }
 nav a.on { background: var(--color-paper); color: var(--text); box-shadow: inset 2px 0 0 var(--accent), 0 0 0 var(--rule-hair) var(--line); }
 
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-sm); }
-#run-state { padding: 0 var(--space-xs) var(--space-2xs); line-height: 1.4; }
+#run-state { padding: 0 var(--space-xs) var(--space-2xs); line-height: 1.45; font-size: var(--text-xs); }
 
 main { min-width: 0; padding: var(--space-xl) var(--space-xl) var(--space-2xl); }
 
@@ -307,6 +307,8 @@ pre.log { background: var(--color-graphite); color: var(--color-graphite-ink); b
 }
 @media (max-width: 40rem) {
   h1 { font-size: var(--text-2xl); }
+  .drawer h1 { font-size: var(--text-xl); padding-right: var(--space-xl); }
+  .ad-head img { width: 84px; height: 63px; }
   .card { padding: var(--space-md); }
   .field-ground { height: calc(var(--cell-h) * 6); }
   .field-key { order: 3; flex: 1 1 100%; }
