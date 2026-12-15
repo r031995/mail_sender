@@ -21,7 +21,7 @@ const charts = [];
 const killCharts = () => { while (charts.length) charts.pop().destroy(); };
 
 const EV = { new: ['Новое', 'new'], bump: ['Поднято', ''], price: ['Цена', ''], promo: ['Платное', 'paid'], gone: ['Ушло', 'gone'],
-  reopened: ['Вернулось', 'new'], views: ['Просмотры', ''], calls: ['Телефон', 'mine'], fav: ['Избранное', ''], review: ['Отзыв', 'new'] };
+  reopened: ['Вернулось', 'new'], views: ['Просмотры', ''], calls: ['Телефон', 'mine'], fav: ['Избранное', ''], review: ['Отзыв', 'new'], msg: ['Сообщение', 'mine'] };
 const PAID = { highlight: 'выделение', polepos: 'VIP/вверху', ribbons: 'лента', halva: 'халва' };
 const paidLabel = p => (p || '').split(',').filter(Boolean).map(x => PAID[x] || x).join(', ');
 
@@ -68,6 +68,7 @@ async function pageOverview() {
   html += `<div class="section-title">Мои объявления</div><div class="grid kpis">
     ${kpi('Просмотры', fmt(c.views_mine), delta(c.views_mine, p.views_mine), '--mine')}
     ${kpi('Показы телефона (обращения)', fmt(c.calls_mine), delta(c.calls_mine, p.calls_mine), '--mine')}
+    ${kpi('Сообщения в чат', fmt(c.msg_mine), delta(c.msg_mine, p.msg_mine), '--mine')}
     ${kpi('Добавили в избранное', fmt(c.fav_mine), delta(c.fav_mine, p.fav_mine), '--mine')}
     ${kpi('Средняя лучшая позиция', pn.v ? fmt(pn.v) : '—', pt.v && pn.v ? delta(+pn.v.toFixed(1), +pt.v.toFixed(1), true).replace('к прошлому периоду', 'с начала периода') : '', '--mine')}
     ${kpi('В топ-10 по запросам', pn.n ? `${pn.top10 || 0} из ${s.queries}` : '—', pn.n ? `в топ-3: ${pn.top3 || 0}` : '', '--mine')}
@@ -83,7 +84,7 @@ async function pageOverview() {
     ${kpi('Активных объявлений', fmt(s.active_comp_ads), `продавцов: ${fmt(s.comp_sellers)}`, '--comp')}
   </div>
   <div class="grid cols-2" style="margin-top:14px">
-    <div class="card"><h2>Мои просмотры и показы телефона</h2><div class="legend"><span><i style="background:var(--mine)"></i>Просмотры</span><span><i style="background:var(--comp)"></i>Показы телефона</span></div><div class="chart-box"><canvas id="ch-mine"></canvas></div></div>
+    <div class="card"><h2>Мои просмотры и обращения</h2><div class="legend"><span><i style="background:var(--mine)"></i>Просмотры</span><span><i style="background:var(--comp)"></i>Показы телефона</span><span><i style="background:#00a888"></i>Сообщения</span></div><div class="chart-box"><canvas id="ch-mine"></canvas></div></div>
     <div class="card"><h2>Активность конкурентов</h2><div class="legend"><span><i style="background:var(--mine)"></i>Новые объявления</span><span><i style="background:var(--comp)"></i>Поднятия</span></div><div class="chart-box"><canvas id="ch-comp"></canvas></div></div>
   </div>
   <div class="grid cols-2" style="margin-top:14px">
@@ -95,7 +96,7 @@ async function pageOverview() {
   $('#ov').innerHTML = html;
   killCharts();
   const labels = s.series.map(r => bucketLabel(r.b, s.bucket));
-  charts.push(new Chart($('#ch-mine'), { type: 'bar', data: { labels, datasets: [barDs('Просмотры', s.series.map(r => r.views_mine), '--mine'), barDs('Показы телефона', s.series.map(r => r.calls_mine), '--comp')] }, options: baseChartOpts() }));
+  charts.push(new Chart($('#ch-mine'), { type: 'bar', data: { labels, datasets: [barDs('Просмотры', s.series.map(r => r.views_mine), '--mine'), barDs('Показы телефона', s.series.map(r => r.calls_mine), '--comp'), { ...barDs('Сообщения', s.series.map(r => r.msg_mine), '--comp'), backgroundColor: '#00a888' }] }, options: baseChartOpts() }));
   charts.push(new Chart($('#ch-comp'), { type: 'bar', data: { labels, datasets: [barDs('Новые', s.series.map(r => r.new_comp), '--mine'), barDs('Поднятия', s.series.map(r => r.bump_comp), '--comp')] }, options: baseChartOpts() }));
   const mx = Math.max(1, ...s.bump_hours);
   $('#hours').innerHTML = s.bump_hours.map((n, h) => `<div style="height:${Math.max(2, n / mx * 100)}%" data-tip="${h}:00–${h}:59 — ${n} поднятий"></div>`).join('');
@@ -181,9 +182,9 @@ async function openSeller(id) {
 /* ---------------- Объявления ---------------- */
 function adsTable(ads) {
   if (!ads.length) return '<div class="empty">Нет объявлений</div>';
-  return `<div class="tbl-wrap"><table><thead><tr><th>Объявление</th><th class="num">Цена</th><th class="num">Место</th><th class="num">Просм.</th><th class="num">Тел.</th><th class="num">Избр.</th><th>Поднято</th><th>Статус</th></tr></thead><tbody>
+  return `<div class="tbl-wrap"><table><thead><tr><th>Объявление</th><th class="num">Цена</th><th class="num">Место</th><th class="num">Просм.</th><th class="num">Тел.</th><th class="num">Сообщ.</th><th class="num">Избр.</th><th>Поднято</th><th>Статус</th></tr></thead><tbody>
   ${ads.map(a => `<tr class="click ${a.is_mine ? 'mine-row' : ''}" data-ad="${a.ad_id}"><td><div class="trunc" title="${esc(a.subject)}">${esc(a.subject)}</div><div class="small dim">${esc(a.seller || '')}${a.paid ? ' · <span class="pill paid">' + esc(paidLabel(a.paid)) + '</span>' : ''}</div></td>
-    <td class="num">${price(a.price_byn)}</td><td class="num">${a.best_pos ?? '—'}</td><td class="num">${fmt(a.views)}</td><td class="num">${fmt(a.phone_views)}</td><td class="num">${fmt(a.favorites)}</td><td class="dim">${a.list_time ? ago(a.list_time.replace('T', ' ').slice(0, 19)) : '—'}</td><td>${a.active ? '<span class="pill">активно</span>' : '<span class="pill gone">ушло</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+    <td class="num">${price(a.price_byn)}</td><td class="num">${a.best_pos ?? '—'}</td><td class="num">${fmt(a.views)}</td><td class="num">${fmt(a.phone_views)}</td><td class="num">${fmt(a.messages)}</td><td class="num">${fmt(a.favorites)}</td><td class="dim">${a.list_time ? ago(a.list_time.replace('T', ' ').slice(0, 19)) : '—'}</td><td>${a.active ? '<span class="pill">активно</span>' : '<span class="pill gone">ушло</span>'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 async function pageAds() {
@@ -209,7 +210,7 @@ async function openAd(id) {
   drawer(`<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">${a.image ? `<img src="${esc(a.image)}" style="width:96px;height:72px;object-fit:cover;border-radius:8px" alt="">` : ''}
     <div><h1 style="font-size:18px">${esc(a.subject)}</h1><div class="muted small">${esc(a.seller || '')} · ${price(a.price_byn)} · ${a.is_mine ? '<span class="pill mine">моё</span>' : 'конкурент'} ${a.paid ? '<span class="pill paid">' + esc(paidLabel(a.paid)) + '</span>' : ''}</div>
     <div class="small" style="margin-top:6px"><a href="${esc(a.link)}" target="_blank" rel="noopener">Открыть на Kufar ↗</a> · впервые ${dt(a.first_seen)} · ${a.active ? 'активно' : 'ушло ' + dt(a.closed_at)}</div></div></div>
-    <div class="grid kpis" style="margin:16px 0">${kpi('Просмотры', fmt(a.views))}${kpi('Показы телефона', fmt(a.phone_views))}${kpi('Избранное', fmt(a.favorites))}</div>
+    <div class="grid kpis" style="margin:16px 0">${kpi('Просмотры', fmt(a.views))}${kpi('Показы телефона', fmt(a.phone_views))}${kpi('Сообщения', fmt(a.messages))}${kpi('Избранное', fmt(a.favorites))}</div>
     <div class="card" style="margin-bottom:14px"><h2>Позиции по запросам</h2><div class="legend" id="adleg"></div><div class="chart-box"><canvas id="ch-ad"></canvas></div></div>
     <div class="card" style="margin-bottom:14px"><h2>Просмотры</h2><div class="chart-box" style="height:180px"><canvas id="ch-adv"></canvas></div></div>
     <h2>События</h2>${evList(d.events.map(e => ({ ...e, subject: a.subject }))) || '<div class="empty">Нет событий</div>'}`);

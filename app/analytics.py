@@ -10,13 +10,13 @@ def _since(days: float) -> str:
 
 def _counts(since, until=None):
     until = until or "9999"
-    r = {f"{t}_{m}": 0 for t in ("new", "bump", "gone", "promo", "price", "views", "calls", "fav", "review")
+    r = {f"{t}_{m}": 0 for t in ("new", "bump", "gone", "promo", "price", "views", "calls", "fav", "review", "msg")
          for m in ("mine", "comp")}
     for e in rows("""SELECT type, is_mine, COUNT(*) n, COALESCE(SUM(value),0) v FROM events
                      WHERE ts >= ? AND ts < ? GROUP BY type, is_mine""", (since, until)):
         key = f"{e['type']}_{'mine' if e['is_mine'] else 'comp'}"
         if key in r:
-            r[key] = e["v"] if e["type"] in ("views", "calls", "fav", "review") else e["n"]
+            r[key] = e["v"] if e["type"] in ("views", "calls", "fav", "review", "msg") else e["n"]
     return r
 
 
@@ -53,7 +53,8 @@ def summary(days: float):
             SUM(CASE WHEN type='views' AND is_mine=1 THEN value ELSE 0 END) views_mine,
             SUM(CASE WHEN type='views' AND is_mine=0 THEN value ELSE 0 END) views_comp,
             SUM(CASE WHEN type='calls' AND is_mine=1 THEN value ELSE 0 END) calls_mine,
-            SUM(CASE WHEN type='calls' AND is_mine=0 THEN value ELSE 0 END) calls_comp
+            SUM(CASE WHEN type='calls' AND is_mine=0 THEN value ELSE 0 END) calls_comp,
+            SUM(CASE WHEN type='msg' AND is_mine=1 THEN value ELSE 0 END) msg_mine
         FROM events WHERE ts >= ? GROUP BY b ORDER BY b""", (since,))
     bump_hours = rows("""SELECT CAST(strftime('%H', ts) AS INT) h, COUNT(*) n FROM events
                          WHERE type='bump' AND is_mine=0 AND ts >= ? GROUP BY h""", (since,))
@@ -66,7 +67,7 @@ def summary(days: float):
         "active_comp_ads": one("SELECT COUNT(*) n FROM ads WHERE active=1 AND is_mine=0")["n"],
         "active_my_ads": one("SELECT COUNT(*) n FROM ads WHERE active=1 AND is_mine=1")["n"],
         "comp_sellers": one("""SELECT COUNT(DISTINCT account_id) n FROM ads WHERE active=1 AND is_mine=0""")["n"],
-        "my_totals": one("""SELECT SUM(views) views, SUM(phone_views) calls, SUM(favorites) fav
+        "my_totals": one("""SELECT SUM(views) views, SUM(phone_views) calls, SUM(favorites) fav, SUM(messages) msg
                             FROM ads WHERE is_mine=1 AND active=1"""),
         "pos_now": pos_now, "pos_then": pos_then, "queries": queries_n,
         "series": series, "bump_hours": hours,

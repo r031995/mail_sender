@@ -199,6 +199,18 @@ def my_items(token: str, proxy: str = "") -> list[dict]:
                         ad_id = int(ad_id)
                     except (TypeError, ValueError):
                         continue
+                    st = it.get("statistics") if isinstance(it.get("statistics"), dict) else {}
+
+                    def stat(k):
+                        try:
+                            return int(st[k])
+                        except (KeyError, TypeError, ValueError):
+                            return None
+                    if st:   # verified 15.12.2026: {"view", "phone", "mail", "favorite"}
+                        out.append({"ad_id": ad_id, "subject": it.get("subject"), "views": stat("view"),
+                                    "phone_views": stat("phone"), "messages": stat("mail"),
+                                    "favorites": stat("favorite"), "raw_keys": []})
+                        continue
                     out.append({"ad_id": ad_id, "subject": it.get("subject"),
                                 "views": _find_int(it, VIEW_KEYS + ("views_total", "total_views")),
                                 "phone_views": _find_int(it, PHONE_KEYS + ("phone_shows", "show_phone", "phone_clicks", "phone_show")),

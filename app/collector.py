@@ -262,24 +262,26 @@ def _apply_counters(run_id, ad_id, info, my_ads, mine_hint=False):
         con.execute("UPDATE ads SET last_seen=? WHERE ad_id=?", (ts, ad_id))
         if mine_hint and not old["is_mine"]:
             con.execute("UPDATE ads SET is_mine=1 WHERE ad_id=?", (ad_id,))
-        vals = {k: info.get(k) for k in ("views", "phone_views", "favorites")}
+        vals = {k: info.get(k) for k in ("views", "phone_views", "favorites", "messages")}
         if all(v is None for v in vals.values()):
             return alerts
-        for key, etype in (("views", "views"), ("phone_views", "calls"), ("favorites", "fav")):
+        for key, etype in (("views", "views"), ("phone_views", "calls"), ("favorites", "fav"), ("messages", "msg")):
             v, prev = vals[key], old[key]
             if v is not None and prev is not None and v > prev:
                 _event(con, ts, etype, a, v - prev, f"{prev} → {v}")
                 if etype == "calls" and old["is_mine"]:
                     alerts.append(f"📞 «{(old['subject'] or '')[:40]}»: показов телефона +{v - prev} (всего {v})")
+                if etype == "msg" and old["is_mine"]:
+                    alerts.append(f"✉️ «{(old['subject'] or '')[:40]}»: новых сообщений +{v - prev}")
         con.execute("UPDATE ads SET views=COALESCE(?,views), phone_views=COALESCE(?,phone_views), "
-                    "favorites=COALESCE(?,favorites) WHERE ad_id=?",
-                    (vals["views"], vals["phone_views"], vals["favorites"], ad_id))
-        con.execute("""INSERT INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid, views, phone_views, favorites)
-                       VALUES (?,?,?,?,?,?,?,?,?)
+                    "favorites=COALESCE(?,favorites), messages=COALESCE(?,messages) WHERE ad_id=?",
+                    (vals["views"], vals["phone_views"], vals["favorites"], vals["messages"], ad_id))
+        con.execute("""INSERT INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid, views, phone_views, favorites, messages)
+                       VALUES (?,?,?,?,?,?,?,?,?,?)
                        ON CONFLICT(run_id, ad_id) DO UPDATE SET views=excluded.views,
-                       phone_views=excluded.phone_views, favorites=excluded.favorites""",
+                       phone_views=excluded.phone_views, favorites=excluded.favorites, messages=excluded.messages""",
                     (run_id, ad_id, ts, old["price_byn"], old["list_time"], old["paid"],
-                     vals["views"], vals["phone_views"], vals["favorites"]))
+                     vals["views"], vals["phone_views"], vals["favorites"], vals["messages"]))
     return alerts
 
 

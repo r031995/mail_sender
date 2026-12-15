@@ -159,10 +159,10 @@ def ro():
 def init():
     with tx() as con:
         con.executescript(SCHEMA)
-        cols = {r[1] for r in con.execute("PRAGMA table_info(sellers)")}
-        for c, t in (("reviews", "INTEGER"), ("rating", "REAL")):
-            if c not in cols:
-                con.execute(f"ALTER TABLE sellers ADD COLUMN {c} {t}")
+        for table, c, t in (("sellers", "reviews", "INTEGER"), ("sellers", "rating", "REAL"),
+                            ("ads", "messages", "INTEGER"), ("snapshots", "messages", "INTEGER")):
+            if c not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
+                con.execute(f"ALTER TABLE {table} ADD COLUMN {c} {t}")
         for k, v in DEFAULT_SETTINGS.items():
             con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
         if con.execute("SELECT COUNT(*) FROM queries").fetchone()[0] == 0:
