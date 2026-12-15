@@ -96,7 +96,7 @@ function draw(it: Inst, t: number, still: boolean) {
   const SW = 0.14;
   const invH = 1 / (sc.ymax - sc.ymin || 1);
   const base = (cfg.size || 1.4) * it.dpr;
-  const hid = it.hidden, g = sc.g, f = sc.f;
+  const hid = it.hidden, g = sc.g, f = sc.f, gain = cfg.gain || 1;
   const counts = new Uint32Array(NB + NF);
   let m = 0;
   for (let k = 0; k < idx.length; k++) {
@@ -117,7 +117,7 @@ function draw(it: Inst, t: number, still: boolean) {
       b = NB + Math.min(NF - 1, Math.round((0.45 + 0.35 * near + 0.4 * lift) * (NF - 1)));
     } else {
       const hgt = (y - sc.ymin) * invH;
-      let L = (0.44 + 0.44 * hgt) * (0.6 + 0.4 * near);
+      let L = Math.min(0.92, (0.44 + 0.44 * hgt) * (0.6 + 0.4 * near) * gain);
       L += lift * lift * (1 - L);
       b = Math.min(NB - 1, Math.max(1, Math.round(L * (NB - 1))));
     }

@@ -13,6 +13,7 @@ export type SceneCfg = {
   zoom: number;        // fit factor
   fitH?: number;       // how much taller than the canvas the set may fit (flat sets)
   size?: number;       // point size in CSS px at mid depth
+  gain?: number;       // brightness multiplier for flat sets, where height alone leaves them dark
 };
 export type Scene = {
   p: Float32Array; g: Uint8Array; f: Uint8Array; n: number;

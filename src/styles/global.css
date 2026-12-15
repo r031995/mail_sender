@@ -4,7 +4,9 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: R, nine canvases on the home page; the list clouds cap at 2,600 points, every canvas sleeps off screen, and no text sits on points */
 /* Hallmark · swapped Corridor for Ledge on / · the theme keeps heads off the points, so the office needs its own field above the head; Split stays out except the audit layers, the theme's own list of switches beside the cloud */
 /* Hallmark · colourway steel on every page, not steel and sodium · the owner named the blue-black ground and pale steel ink, so pages differ on the subject dial only */
-/* Hallmark · dropped the two Wikimedia stand-ins (slots network and office) and their footer credit · the owner let them go; the point clouds show each object instead */
+/* Hallmark · dropped 1920px-Network_switches.jpg, 1920px-Acer_Swift_3_rear-right_edge.jpg, https://commons.wikimedia.org/wiki/File:Network_switches.jpg, https://commons.wikimedia.org/wiki/File:Acer_Swift_3_rear-right_edge.jpg, {c.page} · the owner let the two Wikimedia stand-ins and their footer credit go; the point clouds show each object instead */
+/* Hallmark · dismissed 77 · /kontakty and /uslugi are a contact page and one catalogue of seven service sections, not landing strips */
+/* Hallmark · dismissed 49 · .btn sets white-space: nowrap on "Заказать бесплатную оценку" and "Составить сообщение о проблеме" */
 /* Hallmark · dropped horizontal-color.svg · the owner asked for the dark-ground variant of the same brand kit, horizontal-dark.svg, unchanged */
 /* Hallmark · reworded "Бесплатная оценка офиса: около часа, без оплаты и обязательств. Отчёт выглядит так (состояние для примера)." to the head "Бесплатная оценка офиса" and "Около часа, без оплаты и обязательств. Отчёт выглядит так, состояние для примера." · the register became a section with its own head */
 /* Hallmark · reworded the footer letter and signature into one colophon paragraph · the draw dealt a colophon block; every fact and link stays */
@@ -254,6 +256,7 @@ html:not(.js) .switch { display: none; }
 .counter-text .lead { margin-top: var(--space-lg); }
 .counter .channels { grid-column: 7 / -1; grid-template-columns: minmax(0, 1fr); }
 .counter .channels li { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.counter .channels a, .counter .channels div { padding-block: var(--space-xl) var(--space-lg); }
 .counter .channels span { font-size: var(--text-section); font-variant-numeric: tabular-nums; }
 .compose { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); row-gap: var(--space-xl); }
 .compose-head { grid-column: 1 / span 4; display: grid; align-content: start; gap: var(--space-lg); }

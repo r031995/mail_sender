@@ -138,7 +138,7 @@ function pos(): Scene {
   // the receipt curling up and over, printed lines on it
   for (let k = 0; k <= 140; k++) {
     const s = k / 140, ang = s * Math.PI * 1.05, r = 9 - s * 3;
-    const y = 14 + Math.sin(ang) * r * 1.4, z = 2 - (1 - Math.cos(ang)) * r * 0.9;
+    const y = 14 + Math.sin(ang) * r * 1.4, z = 2 + (1 - Math.cos(ang)) * r * 0.9;
     for (let x = -5.5; x <= 5.5; x += 0.8) b.pt(x + b.j(0.1), y, z);
     if (k % 6 === 0 && k > 10) for (let x = -4.5; x <= 4.5 - (k % 4) * 1.5; x += 0.35) b.pt(x, y + 0.15, z + 0.15);
   }
@@ -246,7 +246,7 @@ function ai(): Scene {
     for (let i = 0; i < 10; i++) sh.push(-w * 0.3 - i * 0.3, -h / 2 - i * 0.25, 0);
     return sh;
   };
-  const N_IN = 7, N_OUT = 5;
+  const N_IN = 7, N_OUT = 3;
   for (let i = 0; i < N_IN; i++) {
     const shape = i % 3 === 1 ? bubble(13, 9) : sheet(11, 15, true);
     items.push({ from: b.n, count: shape.length / 3, shape, phase: i / N_IN, out: false });
@@ -281,8 +281,8 @@ function plan(): Scene {
   const b = new B(83);
   b.as(0);
   const W = 120, D = 80, h = 7;
-  b.grid([0, 0, 0], [W, 0, 0], [0, 0, D], 96, 64, 0.5);
-  const wall = (x0: number, z0: number, x1: number, z1: number) => { for (let y = 0; y <= h; y += 1) b.seg(x0, y, z0, x1, y, z1, 0.7, 0.08); };
+  b.grid([0, 0, 0], [W, 0, 0], [0, 0, D], 72, 48, 0.5);
+  const wall = (x0: number, z0: number, x1: number, z1: number) => { for (let y = 0; y <= h; y += 0.8) b.seg(x0, y, z0, x1, y, z1, 0.5, 0.06); };
   wall(0, 0, W, 0); wall(0, D, W, D); wall(0, 0, 0, 36); wall(0, 46, 0, D); wall(W, 0, W, D);
   wall(80, 0, 80, 30); wall(80, 40, 80, D); wall(80, 30, 80, 30.5);
   wall(0, 62, 18, 62); wall(18, 62, 18, 68); wall(18, 76, 18, D);
@@ -303,7 +303,7 @@ function plan(): Scene {
   b.solid(86, 0, 4, 96, 9, 12, 0.8, 0.5);
   // found: the server closet with the rack
   b.as(0, 1); b.solid(4, 0, 66, 12, 18, 76, 0.7, 0.45);
-  return b.build({ elev: 0.95, spin: 110, yaw0: 0.3, sweep: 'x', zoom: 1.06, fitH: 1.7, size: 1.25 });
+  return b.build({ elev: 0.9, spin: 110, yaw0: 0.3, sweep: 'x', zoom: 0.98, fitH: 1.25, size: 1.35, gain: 1.3 });
 }
 
 export const scenes: Record<string, () => Scene> = {
