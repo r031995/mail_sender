@@ -154,8 +154,8 @@ async function pagePositions() {
   const mineCols = ['--color-mine', '--color-mine-2', '--color-mine-3'].map(css);
   const compCols = ['--color-comp-strong', '--color-comp', '--color-comp-soft'].map(css);
   const ds = [...mine.map((a, i) => ({ a, color: mineCols[i % 3], dash: [] })), ...comp.map((a, i) => ({ a, color: compCols[i % 3], dash: [5, 4] }))]
-    .slice(0, 6).map(({ a, color, dash }) => ({ label: a.subject, data: ts.map(t => (a.pts.find(p => p.x === t) || {}).y ?? null), borderColor: color, backgroundColor: color, borderWidth: dash.length ? 1.5 : 2.25, borderDash: dash, pointRadius: 0, pointHoverRadius: 5, spanGaps: true, tension: .3 }));
-  $('#plegend').innerHTML = ds.map(x => `<span><i style="background:${x.borderColor}"></i>${esc((x.label || '').slice(0, 40))}${x.borderDash.length ? ' (конкурент)' : ''}</span>`).join('') || '<span>Нет данных за период</span>';
+    .slice(0, 6).map(({ a, color, dash }) => ({ label: a.subject, data: ts.map(t => (a.pts.find(p => p.x === t) || {}).y ?? null), borderColor: color, backgroundColor: color, borderWidth: dash.length ? 1.5 : 2.25, borderDash: dash, pointRadius: 0, pointHoverRadius: 5, spanGaps: true, cubicInterpolationMode: 'monotone' }));
+  $('#plegend').innerHTML = ds.map(x => `<span><i style="background:${x.borderColor}"></i>${esc(shortTitle(x.label || ''))}${x.borderDash.length ? ' (конкурент)' : ''}</span>`).join('') || '<span>Нет данных за период</span>';
   killCharts();
   const o = baseChartOpts(); o.scales.y.reverse = true; o.scales.y.beginAtZero = false; o.scales.y.min = 1;
   charts.push(new Chart($('#ch-pos'), { type: 'line', data: { labels: ts.map(t => dt(t)), datasets: ds }, options: o }));
@@ -224,7 +224,7 @@ async function openAd(id) {
   const byQ = {}; d.positions.forEach(p => (byQ[p.query] ||= []).push(p));
   const ts = [...new Set(d.positions.map(p => p.ts))].sort();
   const pal = ['--mine', '--color-comp-strong', '--color-s-msg', '--color-s4', '--color-s5', '--color-s6', '--color-s7', '--color-s8'].map(css);
-  const ds = Object.entries(byQ).slice(0, 8).map(([q, pts], i) => ({ label: q, data: ts.map(t => (pts.find(p => p.ts === t) || {}).position ?? null), borderColor: pal[i], backgroundColor: pal[i], borderWidth: 2, pointRadius: 0, spanGaps: true, tension: .3 }));
+  const ds = Object.entries(byQ).slice(0, 8).map(([q, pts], i) => ({ label: q, data: ts.map(t => (pts.find(p => p.ts === t) || {}).position ?? null), borderColor: pal[i], backgroundColor: pal[i], borderWidth: 2, pointRadius: 0, spanGaps: true, cubicInterpolationMode: 'monotone' }));
   $('#adleg').innerHTML = ds.map(x => `<span><i style="background:${x.borderColor}"></i>${esc(x.label)}</span>`).join('');
   const o = baseChartOpts(); o.scales.y.reverse = true; o.scales.y.beginAtZero = false; o.scales.y.min = 1;
   drawerCharts.push(new Chart($('#ch-ad'), { type: 'line', data: { labels: ts.map(dt), datasets: ds }, options: o }));
