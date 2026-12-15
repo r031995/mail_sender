@@ -6,6 +6,7 @@
 /* Hallmark · dismissed render · the disk render of index.html cannot reach /static/style.css (49a, 39b there are the unstyled fallback); the URL render through the preview server is the real one */
 /* Hallmark · dismissed F25 · the competitors table pins its first column (the seller) on phones; the figures scroll beside it */
 /* Hallmark · answered · the theme's densest-cell accent-deep is given to my own views instead, so the field holds one cobalt signal and it means "me" */
+/* Hallmark · dismissed F4 · .seg buttons are Cobalt's option keys on a sunken tray (key-face, not filled); the only filled key is .btn.primary */
 /* Hallmark · answered · heads run at 300 (Onest) and figures at 400, Familjen's lightest cut, at the owner's request for light heads; item titles (card h2) at 400, the theme's item-title step */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -69,11 +70,11 @@ main { min-width: 0; padding: var(--space-xl) var(--space-xl) var(--space-2xl); 
 .field-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2xs) var(--space-lg); padding-top: var(--space-xs); font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .field-key { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); font-family: var(--font-body); font-size: var(--text-sm); }
 .field-key span { display: inline-flex; align-items: baseline; gap: var(--space-xs); }
-.field-key code { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-glyph-4); }
+.field-key code { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-ink-2); }
 .field-key .k-mine code { color: var(--accent); }
 
 /* ---------- controls: keycaps ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-md); margin-bottom: 3px; border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-input);
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-md); margin-bottom: var(--space-2xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-input);
   background: var(--color-key-face); color: var(--text); font: inherit; font-family: var(--font-display); font-size: var(--text-sm); font-weight: var(--weight-regular); cursor: pointer; text-decoration: none; white-space: nowrap;
   box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
 .btn:hover { transform: translateY(-1px); color: var(--text); text-decoration: none; }
@@ -90,7 +91,7 @@ main { min-width: 0; padding: var(--space-xl) var(--space-xl) var(--space-2xl); 
 .btn.sm { min-height: 32px; padding: 0 var(--space-sm); font-size: var(--text-sm); }
 
 /* options: keys on a sunken tray, the chosen one pressed */
-.seg { display: inline-flex; gap: var(--space-2xs); padding: var(--space-2xs) var(--space-2xs) 7px; background: var(--color-paper-3); border-radius: var(--radius-input); box-shadow: var(--shadow-tray); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg { display: inline-flex; gap: var(--space-2xs); padding: var(--space-2xs) var(--space-2xs) var(--space-xs); background: var(--color-paper-3); border-radius: var(--radius-input); box-shadow: var(--shadow-tray); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg button { flex: none; min-height: 30px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-inner); background: var(--color-key-face); color: var(--text-2);
   font: inherit; font-family: var(--font-display); font-size: var(--text-sm); white-space: nowrap; cursor: pointer; box-shadow: 0 2px 0 0 var(--color-key-edge);
   transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
@@ -232,6 +233,12 @@ td.num, th.num { text-align: right; }
 .ev-tags { display: inline-flex; gap: var(--space-2xs); }
 .ev-subj { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
 .ev-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-3); text-align: right; }
+/* in a half-width card the seller drops under the title instead of squeezing it to four lines */
+#ov-events { container-type: inline-size; }
+@container (max-width: 600px) {
+  .ev { grid-template-columns: 96px auto minmax(0, 1fr); row-gap: 0; }
+  .ev-meta { grid-column: 3; text-align: left; font-size: var(--text-xs); }
+}
 
 /* ---------- prices ---------- */
 .spread { position: relative; height: 16px; background-image: linear-gradient(var(--color-rule-2), var(--color-rule-2)); background-size: 100% 1px; background-position: 0 50%; background-repeat: no-repeat; }
@@ -313,6 +320,9 @@ pre.log { background: var(--color-graphite); color: var(--color-graphite-ink); b
   .ev-subj { grid-column: 1 / -1; }
   .ev-meta { grid-column: 1 / -1; text-align: left; }
   .head { align-items: flex-start; }
+  .head > .head-tools { width: 100%; justify-content: flex-start; }
+  .head-tools select { flex: 1 1 140px; }
+  .row.head-tools > input { flex: 1 1 100%; width: 100%; }
   .tbl-wrap th:first-child, .tbl-wrap td:first-child { position: sticky; left: 0; z-index: var(--z-base); background: var(--surface); min-width: 150px; max-width: 190px; box-shadow: 1px 0 0 var(--line); }
   .tbl-wrap .mine-row td:first-child { background: var(--color-accent-wash); box-shadow: inset 2px 0 0 var(--accent), 1px 0 0 var(--line); }
   .tbl-wrap .trunc { max-width: 170px; }
