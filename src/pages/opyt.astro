@@ -1,7 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import Scene from '../components/Scene.astro';
+import Photo from '../components/Photo.astro';
+import ContactClose from '../components/ContactClose.astro';
 import { contacts } from '../data';
+import { photos } from '../photos';
 const jobs = [
   {
     when: 'Сейчас', place: 'Минск', org: '7level', role: 'Основатель, руководитель IT-сервиса',
@@ -16,18 +18,18 @@ const jobs = [
   },
   {
     when: '8 месяцев', place: '', org: 'Эрком Групп', role: 'Руководитель технической поддержки',
-    facts: [['6', 'человек в команде'], ['~200', 'писем в день'], ['100–150', 'звонков в день'], ['1–2 мин', 'средний ответ на письмо']],
+    facts: [['6', 'человек в команде'], ['~200', 'писем в день'], ['100‑150', 'звонков в день'], ['1‑2 мин', 'средний ответ на письмо']],
     items: [
-      'По своей инициативе запустил AI-автоматизацию поддержки: голосовой ассистент на линии называет статус заказа и сам выполняет действия — повторная отправка билетов, отмена заказа',
+      'По своей инициативе запустил AI-автоматизацию поддержки: голосовой ассистент на линии называет статус заказа и сам выполняет действия (повторная отправка билетов, отмена заказа)',
       'Подсказки ответов операторам в Zammad через n8n и LLM',
-      'Стек: Proxmox, Zammad, API телефонии МТС, n8n, модели через OpenRouter — работало в продакшене',
+      'Стек: Proxmox, Zammad, API телефонии МТС, n8n, модели через OpenRouter; работало в продакшене',
       'Собрал типовые обращения в базу шаблонов, выстроил график смен и роль старшего смены',
       'Настроил SPF/DKIM и перевёл почту на новый сервис; занимался также маркетингом',
     ],
   },
   {
     when: '', place: 'Минск', org: 'ИИЦ по налогам и сборам', role: 'Руководитель отдела',
-    facts: [['7', 'человек в команде'], ['Proxmox 9', ''], ['PostgreSQL', 'многоузловой']],
+    facts: [['7', 'человек в команде'], ['Proxmox 9', 'виртуализация'], ['PostgreSQL', 'многоузловой']],
     items: [
       'Сопровождал инфраструктуру на Proxmox 9 и PostgreSQL на множестве узлов, резервное копирование',
       'Мониторинг на Grafana и Prometheus, очереди RabbitMQ, пайплайны Apache Airflow',
@@ -37,7 +39,7 @@ const jobs = [
     ],
   },
   {
-    when: '2015–2016', place: 'Москва', org: 'МГСУ', role: 'Руководитель проекта колл-центра приёмной комиссии',
+    when: '2015‑2016', place: 'Москва', org: 'МГСУ', role: 'Руководитель проекта колл-центра приёмной комиссии',
     facts: [['Infinity', 'платформа колл-центра'], ['API', 'обмен с 1С']],
     items: [
       'Запустил колл-центр и электронную очередь для приёмной кампании университета',
@@ -45,7 +47,7 @@ const jobs = [
     ],
   },
   {
-    when: '2010–2012', place: 'Москва', org: 'AlexInterior', role: 'Заместитель директора',
+    when: '2010‑2012', place: 'Москва', org: 'AlexInterior', role: 'Заместитель директора',
     facts: [['ПВХ-окна', 'студия и производство']],
     items: ['Руководил студией пластиковых окон, работал с производством, продажами и командой'],
   },
@@ -56,66 +58,67 @@ const skills = [
   ['AI и автоматизация', 'n8n, OpenRouter, локальные модели (Ollama, Open WebUI), голосовые ассистенты, Python. Работаю с Claude Code и Codex.'],
   ['Управление', 'Команды до 12 человек, найм и обучение в каждой компании, Bitrix24, Jira, Trello, регламенты и шаблоны поддержки.'],
 ];
+const lab = ['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open WebUI', 'Ollama'];
 ---
-<Base title="Опыт" description="Руслан Гимранов, основатель 7level: руководство IT-сервисом, техподдержкой и инфраструктурой, AI-автоматизация в продакшене, Proxmox, PostgreSQL, n8n." page="opyt">
-  <div class="hero-glow">
-    <div class="wrap hero" style="min-height:0">
-      <div class="enter">
-        <div class="label">Опыт · {contacts.name}</div>
-        <h1>Семь уровней — от розетки до AI</h1>
-        <p class="lead">Руководил IT-сервисом, технической поддержкой и инфраструктурой. Сам собираю серверы, пишу SQL и Python и запускаю AI в продакшен. Поэтому понимаю задачу и на уровне железа, и на уровне бизнеса.</p>
-        <div class="actions">
-          <a class="btn primary" href={contacts.tgHref} target="_blank" rel="noopener">Написать в Telegram <span class="arr">↗</span></a>
-          <a class="btn" href={contacts.github} target="_blank" rel="noopener">GitHub <span class="arr">↗</span></a>
-        </div>
-      </div>
-      <Scene name="levels" label="Семь изометрических уровней" enter />
+<Base title="Опыт" description="Руслан Гимранов, основатель 7level: руководство IT-сервисом, техподдержкой и инфраструктурой, AI-автоматизация в продакшене, Proxmox, PostgreSQL, n8n." page="opyt" credits={[photos.racks]}>
+  <section class="container hero hero--banner" aria-labelledby="hero-title">
+    <h1 id="hero-title">Семь уровней: от розетки до AI</h1>
+    <p class="lead">Руководил IT-сервисом, поддержкой и инфраструктурой. Сам собираю серверы, пишу SQL и Python и запускаю AI в продакшен.</p>
+    <div class="actions">
+      <a class="btn" href={contacts.tgHref} target="_blank" rel="noopener">Написать в Telegram</a>
+      <a class="btn btn--quiet" href={contacts.github} target="_blank" rel="noopener">GitHub</a>
     </div>
-  </div>
+  </section>
 
-  <section class="wrap">
-    <div class="section-head reveal"><h2>Где работал</h2><p>Коротко о ролях, масштабе и том, что получилось.</p></div>
-    <div class="timeline">
+  <section class="container section section--flush-top" aria-labelledby="jobs-title">
+    <div class="head-split">
+      <h2 id="jobs-title">Где работал</h2>
+      <p class="lead">Коротко о ролях, масштабе и том, что получилось. {contacts.name}.</p>
+    </div>
+    <ul class="jobs" role="list">
       {jobs.map((j) => (
-        <article class="job reveal">
-          <div class="when"><b>{j.org}</b>{[j.when, j.place].filter(Boolean).join(' · ')}</div>
-          <div>
-            <h3>{j.role}</h3>
-            <div class="facts">{j.facts.map(([a, b]) => <span><b>{a}</b> {b}</span>)}</div>
-            <ul>{j.items.map((i) => <li>{i}</li>)}</ul>
+        <li class="job">
+          <div class="job-who">
+            <h3>{j.org}</h3>
+            {(j.when || j.place) && <p>{[j.when, j.place].filter(Boolean).join(', ')}</p>}
           </div>
-        </article>
+          <div class="job-what">
+            <h4>{j.role}</h4>
+            <dl class="facts">{j.facts.map(([a, b]) => <div><dt>{b}</dt><dd>{a}</dd></div>)}</dl>
+            <ul class="bullets" role="list">{j.items.map((i) => <li>{i}</li>)}</ul>
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   </section>
 
-  <section class="band">
-    <div class="wrap">
-      <div class="section-head reveal"><h2>Навыки</h2><p>Техническое образование (ПГС, AutoCAD) и больше десяти лет в IT.</p></div>
-      <div class="tiles four" data-stagger>{skills.map(([h, p]) => <div><h3>{h}</h3><p>{p}</p></div>)}</div>
-    </div>
-  </section>
-
-  <section class="wrap">
-    <div class="split flip">
-      <div>
-        <div class="label reveal">Домашняя лаборатория</div>
-        <h2 class="reveal">Два сервера Proxmox, которые я собрал сам</h2>
-        <p class="reveal">Железо подбирал и настраивал полностью сам. Несколько лет в продакшене работают сервисы в Docker: Immich, Jellyfin, n8n, Zoraxy, Open WebUI и локальные LLM, с настроенными резервными копиями. Этот сайт тоже живёт в отдельном контейнере на моём NUC.</p>
-        <ul class="tags reveal">{['Proxmox', 'Docker', 'Immich', 'Jellyfin', 'n8n', 'Zoraxy', 'Open WebUI', 'Ollama'].map((t) => <li>{t}</li>)}</ul>
+  <section class="container" aria-labelledby="skills-title">
+    <div class="well">
+      <div class="head">
+        <h2 id="skills-title">Навыки</h2>
+        <p class="lead">Техническое образование (ПГС, AutoCAD) и больше десяти лет в IT.</p>
       </div>
-      <Scene name="server" label="Серверная: стойки с мигающими индикаторами и контейнеры Docker" />
+      <ul class="trio four" role="list">{skills.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}</ul>
     </div>
   </section>
 
-  <section class="band">
-    <div class="wrap split">
-      <div>
-        <div class="label reveal">AI в продакшене</div>
-        <h2 class="reveal">Звонок → LLM → решённая заявка</h2>
-        <p class="reveal">Так работала автоматизация поддержки, которую я запустил в Эрком Групп: голосовой ассистент отвечает клиенту, n8n и LLM готовят ответы операторам в Zammad.</p>
+  <section class="container section--l showcase" aria-labelledby="lab-title">
+    <div class="head-split">
+      <h2 id="lab-title">Два сервера Proxmox, которые я собрал сам</h2>
+      <p>Железо подбирал и настраивал сам. Несколько лет в продакшене работают сервисы в Docker с настроенными резервными копиями. Этот сайт тоже живёт в отдельном контейнере на моём NUC.</p>
+    </div>
+    <Photo photo={photos.racks} ratio="21 / 9" />
+    <ul class="tags" role="list" aria-label="Сервисы домашней лаборатории" style="margin-top: var(--space-lg)">{lab.map((t) => <li class="tag">{t}</li>)}</ul>
+  </section>
+
+  <section class="container" aria-labelledby="ai-title">
+    <div class="band-ink">
+      <div class="grid">
+        <h2 id="ai-title">От звонка до решённой заявки</h2>
+        <p>Так работала автоматизация поддержки, которую я запустил в Эрком Групп: голосовой ассистент отвечает клиенту, n8n и LLM готовят ответы операторам в Zammad.</p>
       </div>
-      <Scene name="ai" label="Схема AI-конвейера: телефонный звонок, ядро LLM и лента заявок" />
     </div>
   </section>
+
+  <ContactClose />
 </Base>

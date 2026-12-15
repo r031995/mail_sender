@@ -1,37 +1,48 @@
 ---
 import Base from '../layouts/Base.astro';
-import Scene from '../components/Scene.astro';
+import ContactClose from '../components/ContactClose.astro';
 import { services, contacts } from '../data';
+const find = (s: (typeof services)[number]) => [s.title, s.short, s.lead, ...s.items, ...s.stack].join(' ');
 ---
 <Base title="Услуги" description="Ремонт компьютеров и ноутбуков, сети и Wi-Fi, принтеры и кассы, видеонаблюдение, серверы Proxmox и Docker, AI-автоматизация, обслуживание офисов в Минске." page="uslugi">
-  <div class="hero-glow">
-    <div class="wrap" style="padding:72px 0 64px">
-      <div class="enter">
-        <div class="label">Услуги · 7 направлений</div>
-        <h1>Вся техника — <br />в одних руках</h1>
-        <p class="lead">Каждое направление — то, чем я занимаюсь руками и руководил в командах. Выберите тему или пролистайте всё.</p>
-      </div>
-    </div>
-  </div>
-  <nav class="subnav" aria-label="Направления">
-    <div class="wrap">{services.map((s, i) => <a href={`#${s.id}`}>0{i + 1} {s.title}</a>)}</div>
-  </nav>
-  {services.map((s, i) => (
-    <section class="svc" id={s.id}>
-      <div class:list={['wrap', 'split', { flip: i % 2 === 1 }]}>
-        <div>
-          <div class="label reveal">0{i + 1} · {s.title}</div>
-          <h2 class="reveal">{s.title}</h2>
-          <p class="lead reveal">{s.lead}</p>
-          <ul class="list" data-stagger>{s.items.map((it, k) => <li data-n={`${String(k + 1).padStart(2, '0')}`}>{it}</li>)}</ul>
-          <ul class="tags reveal">{s.stack.map((t) => <li>{t}</li>)}</ul>
-          <div class="actions reveal">
-            <a class="btn primary" href={contacts.tgHref} target="_blank" rel="noopener">Обсудить задачу <span class="arr">↗</span></a>
-            {s.id === 'office' && <a class="btn" href="/biznes/">Для бизнеса <span class="arr">↗</span></a>}
+  <section class="container hero hero--banner" aria-labelledby="hero-title">
+    <h1 id="hero-title">Вся техника в одних руках</h1>
+    <p class="lead">Каждое направление: то, чем я занимаюсь руками и руководил в командах.</p>
+    <form class="finder" action="/uslugi/" method="get" role="search" id="poisk">
+      <label class="visually-hidden" for="q">Найти услугу</label>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" name="q" type="search" autocomplete="off" placeholder="Что случилось? Например, греется ноутбук" />
+    </form>
+    <p class="find-status" id="find-status" role="status" aria-live="polite"></p>
+    <nav aria-label="Направления">
+      <ul class="jumps" role="list">{services.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}</ul>
+    </nav>
+  </section>
+
+  <div class="container">
+    {services.map((s) => (
+      <section class="svc" id={s.id} data-find={find(s)} aria-labelledby={`${s.id}-title`}>
+        <div class="grid">
+          <div class="svc-head">
+            <h2 id={`${s.id}-title`}>{s.title}</h2>
+            <p class="lead">{s.lead}</p>
+            <div class="actions">
+              <a class="btn btn--quiet" href={contacts.tgHref} target="_blank" rel="noopener">Обсудить задачу</a>
+              {s.id === 'office' && <a class="link" href="/biznes/">Для бизнеса</a>}
+            </div>
+          </div>
+          <div class="svc-body">
+            <ul class="ruled" role="list">{s.items.map((it) => <li>{it}</li>)}</ul>
+            <ul class="tags" role="list" aria-label="Технологии">{s.stack.map((t) => <li class="tag">{t}</li>)}</ul>
           </div>
         </div>
-        <Scene name={s.scene} label={`Анимированная схема: ${s.title}`} />
-      </div>
-    </section>
-  ))}
+      </section>
+    ))}
+    <div class="find-empty" id="find-empty" hidden>
+      <p class="lead">Такого в списке нет, но это не значит, что я не помогу.</p>
+      <a class="btn" href={contacts.tgHref} target="_blank" rel="noopener">Спросить в Telegram</a>
+    </div>
+  </div>
+
+  <ContactClose />
 </Base>

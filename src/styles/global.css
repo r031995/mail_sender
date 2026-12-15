@@ -2,6 +2,16 @@
  * hero: Counter (/, /kontakty), Stage (/biznes), Banner (/uslugi, /opyt, /404) · nav: search-led bar · footer: letter close · imagery: photographs, library 3, muted · signature: the free office audit as a ruled register with state pills, met at the fold · ink: paper, Onest 300 for Epilogue 700 (no Cyrillic; the owner asked for thin type), radii 28/16/pill
  * axes: light/grotesk-sans/chromatic-teal · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, a typographic hero could front any service; the audit register with its three real states opens at the fold so the page is about this offer */
+/* Hallmark · dropped hero, levels, office, contact, pc, net, pos, cctv, server, ai · the canvas scenes were drawn isometric devices (80); the owner left them to the designer and Ink keeps the page still */
+/* Hallmark · dropped the technology marquee and the "Опыт и проекты" card on / · Ink allows no marquee; the stack stays as tags on /uslugi and the card's link lives under the experience statement */
+/* Hallmark · reworded "Вся техника — в одних руках" to "Вся техника в одних руках", "Семь уровней — от розетки до AI" to "Семь уровней: от розетки до AI" · 19 names the dash */
+/* Hallmark · reworded "Звонок → LLM → решённая заявка" to "От звонка до решённой заявки" · 63 names the arrow string */
+/* Hallmark · reworded "Что я делаю" to "Что можно мне поручить", "IT-отдел по подписке" folded into the audit register, "28 организаций и ~350 пользователей" and "10+" set as one statement · craft 6 refuses category heads; the figure row became a sentence (draw left out Figures) */
+/* Hallmark · dropped horizontal-dark.svg · the same brand-kit logo now ships as its light-paper variant horizontal-color.svg, unchanged */
+/* Hallmark · dropped "Опыт и проекты", "Услуги", "Связь" · the footer is a signed letter close with plain link lists, and the experience card became the statement link on / */
+/* Hallmark · waive 44c · Banner posture on /uslugi and /opyt · the service finder and the work record start inside the first screen on purpose */
+/* Hallmark · dismissed 77 · /kontakty and /uslugi are a contact page and one catalogue of seven service sections, not landing strips */
+/* Hallmark · dismissed 49 · .btn already sets white-space: nowrap on the audit button */
 /* Hallmark · waive 22 · ink and greys at zero chroma · 7level prints its services and contacts in plain black beside the navy logo, teal only for what is in order */
 @import '@fontsource-variable/onest';
 @import url("./tokens.css");
@@ -51,9 +61,9 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .nav-panel { display: contents; }
 .find { position: relative; display: flex; align-items: center; flex: 0 1 22rem; min-width: 0; }
 .find svg { position: absolute; left: var(--space-md); color: var(--color-muted); pointer-events: none; }
-.find input, .finder input { width: 100%; min-width: 0; min-height: 44px; padding: 0 var(--space-md) 0 calc(var(--space-xl) + var(--space-2xs)); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); outline: 2px solid transparent; outline-offset: 1px; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.find input, .finder input { width: 100%; min-width: 0; min-height: 44px; padding: 0 var(--space-md) 0 calc(var(--space-xl) + var(--space-2xs)); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); outline: 2px solid transparent; outline-offset: 1px; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
 .find input::placeholder, .finder input::placeholder { color: var(--color-muted); }
-.find input:hover, .finder input:hover { border-color: var(--color-muted); }
+.find input:hover, .finder input:hover { border-color: var(--color-ink-2); }
 .find input:focus-visible, .finder input:focus-visible { outline-color: var(--color-focus); background: var(--color-paper); }
 .nav-links { display: flex; align-items: center; gap: var(--space-lg); margin-left: auto; }
 .nav-links a { font-size: var(--text-sm); color: var(--color-ink-2); text-decoration: none; white-space: nowrap; padding-block: var(--space-xs); border-bottom: var(--rule-hair) solid transparent; transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
@@ -101,7 +111,8 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .hero-foot { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); row-gap: var(--space-xl); align-items: start; margin-top: var(--space-2xl); }
 .hero-text { grid-column: 1 / span 6; display: grid; gap: var(--space-xl); align-content: start; }
 .hero-foot > .register { grid-column: 7 / -1; }
-.hero--banner { padding-block: var(--space-3xl) var(--space-2xl); }
+.hero--banner { padding-block: var(--space-2xl); }
+.hero--banner + .section, .hero--banner + .container > .svc:first-child { padding-top: var(--space-2xl); }
 .hero--banner .lead { margin-top: var(--space-lg); }
 .hero--banner .actions { margin-top: var(--space-xl); }
 .hero--stage { display: grid; grid-template-columns: 5fr 7fr; gap: var(--space-3xl); align-items: center; min-height: calc(100svh - var(--nav-height) - var(--space-2xl)); max-height: 64rem; padding-block: var(--space-2xl); }
@@ -127,7 +138,7 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .index a { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); align-items: center; min-height: 96px; padding: var(--space-md) var(--space-md); margin-inline: calc(-1 * var(--space-md)); border-radius: var(--radius-inner); color: inherit; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out); }
 .index a:hover { background: var(--color-paper-2); }
 .index a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-.index h3 { grid-column: 1 / span 5; font-size: var(--text-title); }
+.index h3, .index h2 { grid-column: 1 / span 5; font-size: var(--text-title); font-weight: var(--body-weight); letter-spacing: -0.01em; line-height: 1.2; }
 .index p { grid-column: 6 / span 6; color: var(--color-ink-2); }
 .index svg { grid-column: 12; justify-self: end; color: var(--color-muted); transition: transform var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .index a:hover svg { transform: translateX(4px); color: var(--color-accent); }
@@ -137,7 +148,7 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .steps > li { counter-increment: step; display: grid; align-content: start; gap: var(--space-sm); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); }
 .steps > li::before { content: counter(step); font-size: var(--text-display); font-weight: var(--display-weight); line-height: 1; letter-spacing: -0.04em; color: var(--color-ink); font-variant-numeric: tabular-nums; margin-bottom: var(--space-lg); }
-.steps h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.steps .tag { justify-self: start; }
 .steps p { color: var(--color-ink-2); }
 
 /* ---- statement -------------------------------------------------------------------- */
@@ -160,6 +171,8 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .channels a:hover span { text-decoration-color: var(--color-accent); }
 .channels a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 
+.close-more { margin-top: var(--space-xl); }
+
 /* ---- /uslugi: catalogue ------------------------------------------------------------ */
 .finder { position: relative; display: flex; align-items: center; max-width: 34rem; margin-top: var(--space-xl); }
 .finder svg { position: absolute; left: var(--space-md); color: var(--color-muted); pointer-events: none; }
@@ -170,7 +183,7 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .jumps a:hover { background: var(--color-paper-2); border-color: var(--color-muted); color: var(--color-ink); }
 .jumps a:active { background: var(--color-paper-3); }
 .jumps a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.svc { padding-block: var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
+.svc { padding-block: var(--space-2xl) var(--space-3xl); border-top: var(--rule-hair) solid var(--color-rule); }
 .svc:first-of-type { border-top-color: var(--color-ink); }
 .svc .grid { row-gap: var(--space-xl); }
 .svc-head { grid-column: 1 / span 5; display: grid; align-content: start; gap: var(--space-lg); }
@@ -201,6 +214,8 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .band-ink h2 { color: var(--color-paper); }
 .band-ink p { color: var(--color-paper-3); }
 .band-ink .grid { row-gap: var(--space-xl); align-items: end; }
+.band-ink .grid > h2 { grid-column: 1 / span 6; }
+.band-ink .grid > p { grid-column: 8 / -1; }
 .band-ink .tag { background: var(--color-ink-2); color: var(--color-paper); }
 
 /* ---- /kontakty -------------------------------------------------------------------- */
@@ -244,6 +259,9 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
 .foot-legal p a { text-decoration: underline; }
 
 /* ---- responsive ------------------------------------------------------------------ */
+@media (max-width: 80rem) {
+  .letter, .foot-links { grid-column: 1 / -1; }
+}
 @media (max-width: 60rem) {
   .hero--ledge { min-height: 0; padding-top: var(--space-2xl); }
   .hero-text, .hero-foot > .register, .head-split > h2, .head-split > .lead, .head-split > p { grid-column: 1 / -1; justify-content: flex-start; }
@@ -251,11 +269,11 @@ strong, b { font-weight: var(--strong-weight); color: var(--color-ink); }
   .hero--stage { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); min-height: 0; }
   .hero--stage .photo { height: auto; aspect-ratio: 4 / 3 !important; }
   .well, .band-ink { padding: var(--space-2xl) var(--space-lg); }
-  .svc-head, .svc-body, .job-who, .job-what, .compose-head, .compose form, .counter-text, .counter .channels, .letter, .foot-links { grid-column: 1 / -1; }
+  .band-ink .grid > h2, .band-ink .grid > p, .svc-head, .svc-body, .job-who, .job-what, .compose-head, .compose form, .counter-text, .counter .channels, .letter, .foot-links { grid-column: 1 / -1; }
   .register li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs) var(--space-md); }
   .register li > span { grid-column: 1; grid-row: 2; }
   .register li > .tag { grid-column: 2; grid-row: 1 / span 2; }
-  .index h3, .index p { grid-column: 1 / span 11; }
+  .index h3, .index h2, .index p { grid-column: 1 / span 11; }
   .index svg { grid-row: 1 / span 2; }
   .steps, .trio, .trio.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .channels { grid-template-columns: minmax(0, 1fr); }

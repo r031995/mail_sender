@@ -1,11 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
-import Scene from '../components/Scene.astro';
+import { services } from '../data';
 ---
 <Base title="Страница не найдена" description="Такой страницы нет." page="404">
-  <div class="hero-glow"><div class="wrap hero" style="min-height:0">
-    <div class="enter"><div class="label">Ошибка 404</div><h1>Здесь пусто</h1><p class="lead">Похоже, ссылка устарела. Вернитесь на главную или посмотрите услуги.</p>
-      <div class="actions"><a class="btn primary" href="/">На главную</a><a class="btn" href="/uslugi/">Услуги</a></div></div>
-    <Scene name="net" label="Схема сети" enter />
-  </div></div>
+  <section class="container hero hero--banner" aria-labelledby="hero-title">
+    <h1 class="poster" id="hero-title">Здесь пусто</h1>
+    <p class="lead">Похоже, ссылка устарела. Вернитесь на главную или посмотрите услуги.</p>
+    <div class="actions">
+      <a class="btn" href="/">На главную</a>
+      <a class="btn btn--quiet" href="/uslugi/">Услуги</a>
+    </div>
+  </section>
+  <section class="container section--s" aria-label="Направления">
+    <ul class="ruled index" role="list">
+      {services.map((s) => <li><a href={`/uslugi/#${s.id}`}><h2 class="h3">{s.title}</h2><p>{s.short}</p></a></li>)}
+    </ul>
+  </section>
 </Base>

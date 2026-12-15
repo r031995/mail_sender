@@ -1,40 +1,37 @@
 ---
 import Base from '../layouts/Base.astro';
-import Scene from '../components/Scene.astro';
 import { contacts } from '../data';
 ---
 <Base title="Контакты" description="Связаться с 7level: Telegram @rusminsk031, телефон +375 25 773-81-13, Минск." page="kontakty">
-  <div class="hero-glow">
-    <div class="wrap hero" style="min-height:0">
-      <div class="enter">
-        <div class="label">Контакты · Минск</div>
-        <h1>Обсудим задачу</h1>
-        <p class="lead">Быстрее всего — в Telegram: можно сразу прислать фото или видео проблемы. Отвечу, что можно сделать и сколько это будет стоить.</p>
-      </div>
-      <Scene name="contact" label="Сообщение уходит на телефон, приходит ответ" enter />
+  <section class="container counter" aria-labelledby="hero-title">
+    <div class="counter-text">
+      <h1 id="hero-title">Обсудим задачу</h1>
+      <p class="lead">Быстрее всего в Telegram: можно сразу прислать фото или видео проблемы.</p>
     </div>
-  </div>
-  <section class="wrap">
-    <div class="contact-grid">
-      <div>
-        <div class="channels" data-stagger>
-          <a class="channel" href={contacts.tgHref} target="_blank" rel="noopener"><span class="k">Telegram</span><span class="v">{contacts.tg}</span><span class="go">↗</span></a>
-          <a class="channel" href={contacts.phoneHref}><span class="k">Телефон</span><span class="v">{contacts.phone}</span><span class="go">↗</span></a>
-          <div class="channel"><span class="k">Адрес</span><span class="v">{contacts.address}</span><span></span></div>
-        </div>
-        <p class="reveal">{contacts.name}, основатель 7level. Выезжаю по Минску, многие задачи решаю удалённо.</p>
+    <ul class="channels" role="list">
+      <li><a href={contacts.tgHref} target="_blank" rel="noopener"><small>Telegram</small><span>{contacts.tg}</span></a></li>
+      <li><a href={contacts.phoneHref}><small>Телефон</small><span class="num">{contacts.phone}</span></a></li>
+      <li><div><small>Адрес</small><span>{contacts.address}</span></div></li>
+    </ul>
+  </section>
+
+  <section class="container" aria-labelledby="compose-title">
+    <div class="well compose">
+      <div class="compose-head">
+        <h2 id="compose-title">Составить сообщение</h2>
+        <p>Заполните два поля, и получится готовый текст. Скопируйте его и отправьте в Telegram. Форма ничего никуда не передаёт.</p>
+        <p class="muted">{contacts.name}, основатель 7level. Выезжаю по Минску, многие задачи решаю удалённо. Отвечу, что можно сделать и сколько это будет стоить.</p>
       </div>
-      <form id="request" class="reveal" novalidate>
-        <h2 style="font-size:28px">Составить сообщение</h2>
-        <p>Заполните два поля — получится готовый текст. Скопируйте его и отправьте в Telegram. Форма ничего никуда не передаёт.</p>
-        <label>Устройство или услуга<input id="device" required maxlength="120" placeholder="Например, ноутбук HP Victus 15" /></label>
-        <label>Что произошло?<textarea id="issue" required maxlength="700" rows="3" placeholder="При нагрузке греется и выключается"></textarea></label>
-        <button class="btn primary" type="submit">Составить сообщение</button>
+      <form id="request" novalidate>
+        <label class="field">Устройство или услуга<input id="device" required maxlength="120" placeholder="Например, ноутбук HP Victus 15" /></label>
+        <label class="field">Что произошло?<textarea id="issue" required maxlength="700" rows="3" placeholder="При нагрузке греется и выключается"></textarea></label>
+        <p class="form-help" id="help" aria-live="polite"></p>
+        <div class="actions"><button class="btn" type="submit">Составить сообщение</button></div>
         <div id="out" hidden>
           <div class="result" id="result" role="status"></div>
           <div class="actions">
-            <button class="btn" type="button" id="copy">Копировать</button>
-            <a class="btn primary" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram <span class="arr">↗</span></a>
+            <button class="btn btn--quiet" type="button" id="copy">Копировать</button>
+            <a class="btn btn--quiet" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram</a>
           </div>
         </div>
       </form>
@@ -46,7 +43,12 @@ import { contacts } from '../data';
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const d = $('device').value.trim(), i = $('issue').value.trim();
-      if (!d || !i) { (d ? $('issue') : $('device')).focus(); return; }
+      $('device').toggleAttribute('aria-invalid', !d); $('issue').toggleAttribute('aria-invalid', !i);
+      if (!d || !i) {
+        $('help').textContent = d ? 'Опишите, что произошло.' : 'Укажите устройство или услугу.';
+        (d ? $('issue') : $('device')).focus(); return;
+      }
+      $('help').textContent = '';
       $('result').textContent = `Здравствуйте! ${d}. ${i}`;
       $('out').hidden = false; $('copy').textContent = 'Копировать';
     });
