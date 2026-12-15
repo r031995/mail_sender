@@ -23,7 +23,7 @@ function DailyChart({ days }) {
         })}
       </svg>
       <div className="mt-2 flex justify-between text-[11px] text-ink-3 tabular"><span>{fmt.date(rows[0][0])}</span><span>{fmt.date(rows[14][0])}</span><span>сегодня</span></div>
-      <div className="mt-3 flex gap-4 text-xs text-ink-2"><span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-accent" />Отправлено</span><span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" />Были ответы</span></div>
+      <div className="mt-3 flex gap-4 text-xs text-ink-2"><span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-accent" />Отправлено</span><span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent/45" />Были ответы</span></div>
     </div>
   );
 }
@@ -37,7 +37,7 @@ export default function Dashboard() {
       <PageHeader title="Обзор" sub="Как идут рассылки и кто ответил" actions={<Link to="/campaigns/new"><Button variant="primary" icon={Plus}>Новая кампания</Button></Link>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Отправлено писем" value={fmt.n(t.sent)} sub={`${fmt.n(t.contacted)} компаний`} />
-        <Stat label="Ответили" value={fmt.n(t.replied)} sub={`отклик ${fmt.pct(t.replyRate)}`} tone="text-emerald-600 dark:text-emerald-400" />
+        <Stat label="Ответили" value={fmt.n(t.replied)} sub={`отклик ${fmt.pct(t.replyRate)}`} tone="text-accent" />
         <Stat label="В очереди" value={fmt.n(t.queue)} sub="ждут первого письма" />
         <Stat label="Не доставлено" value={fmt.n(t.bounced)} sub={`отказов: ${fmt.n(t.refused)}`} />
       </div>
@@ -65,7 +65,7 @@ export default function Dashboard() {
             <Link key={c.id} to={`/campaigns/${c.id}`} className="row-hover block px-5 py-3.5">
               <div className="flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{c.name}</span><Badge tone={CAMPAIGN_STATUS[c.status][1]} dot>{CAMPAIGN_STATUS[c.status][0]}</Badge></div>
               <div className="mt-2 flex items-center gap-3"><Progress value={c.total ? c.contacted / c.total : 0} className="flex-1" /><span className="tabular text-xs text-ink-2">{fmt.n(c.contacted)} из {fmt.n(c.total)}</span></div>
-              <div className="mt-1.5 text-xs text-ink-3 tabular">Ответили {c.replied} · отклик {fmt.pct(c.replyRate)}</div>
+              <div className="mt-1.5 text-xs text-ink-3 tabular">Ответили {c.replied}, отклик {fmt.pct(c.replyRate)}</div>
             </Link>))}</div> : <Empty seven="hello" title="Нет активных кампаний" text="Создайте кампанию: выберите, кому писать, какие письма и с каких ящиков." action={<Link to="/campaigns/new"><Button variant="primary" size="sm" icon={Plus}>Создать</Button></Link>} />}
         </Card>
         <Card>

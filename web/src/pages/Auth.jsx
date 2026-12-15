@@ -14,13 +14,13 @@ function Shell({ children, wide }) {
           <div className="mb-7">
             <img src="/brand/horizontal-color.svg" alt="7level" width="150" height="40" className="pixel logo-light" />
             <img src="/brand/horizontal-dark.svg" alt="7level" width="150" height="40" className="pixel logo-dark" />
-            <div className="eyebrow mt-4">Рассылки / Минск</div>
+            <div className="mt-3 text-sm text-ink-3">Рассылки 7level</div>
           </div>
-          <div className="rounded-xl border border-line bg-panel p-6 sm:p-8">{children}</div>
+          <div className="panel rounded-2xl border border-line bg-panel p-6 sm:p-8">{children}</div>
         </div>
       </div>
       <div className="brand-art hidden items-center justify-center border-l border-line bg-panel-2 p-10 lg:flex">
-        <img src="/brand/desk.png" alt="" width="724" height="543" className="w-full max-w-[560px] dark:brightness-[.88] dark:saturate-[1.16]" />
+        <img src="/brand/desk.png" alt="" width="724" height="543" className="w-full max-w-[560px] brightness-[.9] saturate-[1.1]" />
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ export function Setup() {
       </div>
       {step === 0 && (
         <form onSubmit={e => { e.preventDefault(); if (f.password.length < 8) return toast.error('Пароль не короче 8 символов'); if (f.password !== f.password2) return toast.error('Пароли не совпадают'); status.legacy ? setStep(1) : submit(); }} className="flex flex-col gap-4">
-          <div><h1 className="text-lg font-semibold">Создайте аккаунт администратора</h1><p className="mt-1 text-sm text-ink-2">Это первый запуск. Аккаунт нужен для входа в панель.</p></div>
+          <div><h1 className="text-[26px] leading-tight">Создайте аккаунт администратора</h1><p className="mt-1 text-sm text-ink-2">Это первый запуск. Аккаунт нужен для входа в панель.</p></div>
           <Field label="Имя"><Input value={f.name} onChange={set('name')} placeholder="Руслан" autoFocus /></Field>
           <Field label="Email для входа"><Input type="email" required value={f.email} onChange={set('email')} placeholder="you@gmail.com" /></Field>
           <div className="grid grid-cols-2 gap-3">
@@ -69,7 +69,7 @@ export function Setup() {
       )}
       {step === 1 && (
         <div className="flex flex-col gap-5">
-          <div><h1 className="text-lg font-semibold">Перенести данные из первой версии?</h1><p className="mt-1 text-sm text-ink-2">Найдена база прошлого рассыльщика: подключённые ящики, компании, отправленные письма и ответы.</p></div>
+          <div><h1 className="text-[26px] leading-tight">Перенести данные из первой версии?</h1><p className="mt-1 text-sm text-ink-2">Найдена база прошлого рассыльщика: подключённые ящики, компании, отправленные письма и ответы.</p></div>
           <div className="flex items-start gap-3 rounded-xl border border-line bg-panel-2/50 p-4">
             <Database className="mt-0.5 size-5 text-accent" />
             <div className="flex-1 text-sm"><div className="font-medium">Будет создана кампания «Холодная рассылка по Минску»</div><div className="mt-0.5 text-ink-2">Она продолжит с того места, где остановилась старая. Кампания будет на паузе, пока вы её не запустите.</div></div>
@@ -96,7 +96,7 @@ export function Login() {
   return (
     <Shell>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <h1 className="text-lg font-semibold">Вход</h1>
+        <h1 className="text-[26px] leading-tight">Вход</h1>
         <Field label="Email"><Input type="email" required autoFocus value={f.email} onChange={e => setF({ ...f, email: e.target.value })} autoComplete="username" /></Field>
         <Field label="Пароль"><Input type="password" required value={f.password} onChange={e => setF({ ...f, password: e.target.value })} autoComplete="current-password" /></Field>
         {err && <div className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">{err}</div>}

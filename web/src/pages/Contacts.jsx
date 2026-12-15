@@ -62,7 +62,7 @@ function SegmentModal({ seg, meta, lists, onClose, onSaved }) {
         </div>
         <div className="rounded-xl border border-line bg-panel-2/50 p-4">
           <div className="text-sm">Подходит активных контактов: <b className="tabular">{prev ? fmt.n(prev.count) : '…'}</b></div>
-          {prev?.sample?.length > 0 && <div className="mt-2 space-y-1">{prev.sample.map(s => <div key={s.id} className="truncate text-xs text-ink-2">{s.company || '—'} · {s.email}{s.type ? ` · ${s.type}` : ''}</div>)}</div>}
+          {prev?.sample?.length > 0 && <div className="mt-2 space-y-1">{prev.sample.map(s => <div key={s.id} className="truncate text-xs text-ink-2">{s.company || '—'}, {s.email}{s.type ? `, ${s.type}` : ''}</div>)}</div>}
         </div>
       </div>
     </Modal>
@@ -93,7 +93,7 @@ function ImportModal({ open, onClose, lists, onDone }) {
     } catch (e) { toast.error(e.message); } finally { setBusy(false); }
   };
   return (
-    <Modal open={open} onClose={onClose} title="Импорт контактов" sub={stage ? `${stage.name} · строк: ${fmt.n(stage.total)}` : 'Excel (.xlsx) или CSV. Первая строка — заголовки.'} width="max-w-3xl"
+    <Modal open={open} onClose={onClose} title="Импорт контактов" sub={stage ? `${stage.name}, строк: ${fmt.n(stage.total)}` : 'Excel (.xlsx) или CSV. Первая строка — заголовки.'} width="max-w-3xl"
       footer={stage && <><Button onClick={() => setStage(null)}>Другой файл</Button><Button variant="primary" icon={Check} loading={busy} onClick={commit}>Импортировать {fmt.n(stage.total)}</Button></>}>
       {!stage ? (
         <div onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files[0]); }}
@@ -161,7 +161,7 @@ function ContactDrawer({ id, onClose, onChanged }) {
               {c.phone && <div className="flex items-center gap-2"><Phone className="size-4 text-ink-3" /><a href={`tel:${c.phone}`} className="hover:underline">{c.phone}</a></div>}
               {c.website && <div className="flex items-center gap-2"><Globe className="size-4 text-ink-3" /><a href={c.website.startsWith('http') ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer" className="truncate hover:underline">{c.website}</a></div>}
               {c.address && <div className="flex items-center gap-2"><MapPin className="size-4 text-ink-3" />{c.address}{c.district ? `, ${c.district}` : ''}</div>}
-              {c.type && <div className="text-ink-2">{c.type}{c.contact_name ? ` · ${c.contact_name}` : ''}</div>}
+              {c.type && <div className="text-ink-2">{c.type}{c.contact_name ? `, ${c.contact_name}` : ''}</div>}
               <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEdit(c)}>Изменить данные</Button>
             </div>
           )}
@@ -185,12 +185,12 @@ function ContactDrawer({ id, onClose, onChanged }) {
             <div className="mb-2 text-[13px] font-medium text-ink-2">История писем</div>
             {!c.messages.length ? <div className="text-sm text-ink-3">Писем ещё не было</div> : (
               <div className="space-y-2">{c.messages.map(m => (
-                <details key={m.id} className={cx('group rounded-lg border px-3 py-2 text-sm', m.direction === 'in' ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-line')}>
+                <details key={m.id} className={cx('group rounded-lg border px-3 py-2 text-sm', m.direction === 'in' ? 'border-accent/30 bg-accent-soft' : 'border-line')}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
                     <span className="min-w-0 truncate"><span className="text-ink-3">{m.direction === 'in' ? '← ' : '→ '}</span>{m.subject || '(без темы)'}</span>
                     <span className="shrink-0 text-xs text-ink-3 tabular">{fmt.dt(m.at)}</span>
                   </summary>
-                  <div className="mt-2 text-xs text-ink-3">{m.direction === 'in' ? 'Ответ клиента' : `${m.from_addr || ''}${m.campaign ? ' · ' + m.campaign : ''}`}{m.status === 'bounced' && ' · не доставлено'}{m.error ? ` · ${m.error}` : ''}</div>
+                  <div className="mt-2 text-xs text-ink-3">{m.direction === 'in' ? 'Ответ клиента' : `${m.from_addr || ''}${m.campaign ? ', ' + m.campaign : ''}`}{m.status === 'bounced' && ', не доставлено'}{m.error ? `, ${m.error}` : ''}</div>
                   <div className="mt-1.5 whitespace-pre-wrap break-words text-ink-2">{(m.body_text || '').slice(0, 3000)}</div>
                 </details>
               ))}</div>
@@ -278,12 +278,12 @@ export default function Contacts() {
       <div className="grid gap-4 lg:grid-cols-[230px_1fr]">
         <div className="space-y-5">
           <div>
-            <div className="mb-1 flex items-center justify-between px-2.5 text-xs font-medium tracking-wide text-ink-3 uppercase">Списки<button onClick={() => setListEdit(null)} className="press rounded p-0.5 hover:text-ink" title="Новый список"><Plus className="size-3.5" /></button></div>
+            <div className="mb-1 flex items-center justify-between px-2.5 text-[13px] font-medium text-ink-3">Списки<button onClick={() => setListEdit(null)} className="press rounded p-0.5 hover:text-ink" title="Новый список"><Plus className="size-3.5" /></button></div>
             <SideItem active={!filter.list && !filter.segment} onClick={() => setF({ list: '', segment: '' })} label="Все контакты" />
             {lists.data?.map(l => <SideItem key={l.id} active={filter.list == l.id} onClick={() => setF({ list: l.id, segment: '' })} color={l.color} label={l.name} count={l.total} onEdit={() => setListEdit(l)} />)}
           </div>
           <div>
-            <div className="mb-1 flex items-center justify-between px-2.5 text-xs font-medium tracking-wide text-ink-3 uppercase">Сегменты<button onClick={() => setSegEdit({ name: '', rules: { match: 'all', conditions: [{ field: 'type', op: 'contains', value: '' }] } })} className="press rounded p-0.5 hover:text-ink" title="Новый сегмент"><Plus className="size-3.5" /></button></div>
+            <div className="mb-1 flex items-center justify-between px-2.5 text-[13px] font-medium text-ink-3">Сегменты<button onClick={() => setSegEdit({ name: '', rules: { match: 'all', conditions: [{ field: 'type', op: 'contains', value: '' }] } })} className="press rounded p-0.5 hover:text-ink" title="Новый сегмент"><Plus className="size-3.5" /></button></div>
             {!segs.data?.length && <p className="px-2.5 text-xs text-ink-3">Сегмент — это сохранённый фильтр: «салоны», «не отвечали 30 дней» и т.п.</p>}
             {segs.data?.map(s => <SideItem key={s.id} active={filter.segment == s.id} onClick={() => setF({ segment: s.id, list: '' })} label={s.name} count={s.count} onEdit={() => setSegEdit(s)} />)}
           </div>
@@ -326,7 +326,7 @@ export default function Contacts() {
                     <div className="min-w-0"><div className="truncate font-medium">{c.company || '—'}</div><div className="truncate text-xs text-ink-3">{c.email}</div></div>
                     <div className="hidden truncate text-ink-2 md:block">{c.type || '—'}{c.tags.length > 0 && <span className="ml-2 text-xs text-violet-500">#{c.tags.slice(0, 2).join(' #')}</span>}</div>
                     <div><Badge tone={CONTACT_STATUS[c.status]?.[1]}>{CONTACT_STATUS[c.status]?.[0] || c.status}</Badge></div>
-                    <div className="hidden text-right text-xs text-ink-3 tabular md:block">{c.replied_at ? <span className="text-emerald-600">ответил</span> : fmt.date(c.last_contacted_at)}</div>
+                    <div className="hidden text-right text-xs text-ink-3 tabular md:block">{c.replied_at ? <span className="text-accent">ответил</span> : fmt.date(c.last_contacted_at)}</div>
                   </div>
                 ))}
               </>

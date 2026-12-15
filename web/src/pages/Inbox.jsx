@@ -47,7 +47,7 @@ function Thread({ item, onChanged, onBack }) {
         {loading ? <Loading /> : contact.messages.map(m => (
           <div key={m.id} className={cx('max-w-[85%] rounded-xl border px-4 py-3 text-sm', m.direction === 'in' ? 'border-line bg-panel' : 'ml-auto border-accent/20 bg-accent-soft')}>
             <div className="mb-1.5 flex items-center justify-between gap-4 text-xs text-ink-3">
-              <span className="truncate">{m.direction === 'in' ? 'Клиент' : ['Вы', m.from_addr].filter(Boolean).join(' · ')}{m.campaign ? ` · ${m.campaign}` : ''}</span>
+              <span className="truncate">{m.direction === 'in' ? 'Клиент' : ['Вы', m.from_addr].filter(Boolean).join(', ')}{m.campaign ? `, ${m.campaign}` : ''}</span>
               <span className="shrink-0 tabular">{fmt.dt(m.at)}</span>
             </div>
             {m.subject && <div className="mb-1 font-medium">{m.subject}</div>}

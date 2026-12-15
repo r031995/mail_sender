@@ -1,10 +1,11 @@
+/* Hallmark, v2.0.0, theme: ribbon (by request), redesign: full, shape: app screen, scope: app, colourways: dawn (light), two-in-the-morning (dark), brand kept: 7level logo and Aqua Splash, faces: Onest + Manrope (Instrument Sans and Figtree have no Cyrillic), signature: the campaign queue */
+/* critique: a work tool, so the theme lends paper, faces, hairlines and machined controls, never its night canvas; the accent only marks the primary action, the selection and state */
 @import "tailwindcss";
 
-/* Тема по гайдбуку 7level: ночной синий #091B36, Aqua Splash #85CED1, Cloud Dancer #F0EEE9.
-   Сначала следует системной настройке, после переключения — выбору пользователя (data-theme на <html>). */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 @theme {
-  --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Onest", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --color-bg: var(--bg);
   --color-panel: var(--panel);
@@ -17,43 +18,61 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-signal: var(--signal);
-  --color-aqua: #85CED1;
-  --color-navy: #091B36;
+  --color-aqua: var(--aqua);
+  --color-navy: var(--navy);
   --color-focus: var(--focus);
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 7px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Ribbon, colourway dawn: warm paper, near-black ink, one teal signal (kin to the 7level aqua) */
 :root {
-  --bg: #ffffff; --panel: #ffffff; --panel-2: #F0F9FC; --line: #d5e0ea;
-  --ink: #091B36; --ink-2: #354F68; --ink-3: #6f8499;
-  --accent: #091B36; --accent-ink: #ffffff; --accent-soft: #F0F9FC; --signal: #85CED1;
-  --focus: #006968;
+  --bg: oklch(98.2% 0.008 82); --panel: oklch(99.4% 0.004 82); --panel-2: oklch(95.8% 0.011 82); --panel-3: oklch(92.3% 0.014 82);
+  --line: oklch(89.5% 0.011 82); --line-2: oklch(93.5% 0.009 82);
+  --ink: oklch(18% 0.006 80); --ink-2: oklch(40% 0.01 80); --ink-3: oklch(52% 0.012 80);
+  --accent: oklch(44% 0.075 190); --accent-ink: oklch(98% 0.006 85); --accent-soft: oklch(92% 0.028 190);
+  --signal: oklch(44% 0.075 190); --focus: oklch(52% 0.09 190);
+  --aqua: #85CED1; --navy: #091B36;
+  --band: oklch(26% 0.045 195); --band-2: oklch(19% 0.04 200);
+  --metal-hi: oklch(97% 0.006 85); --metal-lo: oklch(88% 0.01 85);
+  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.6);
+  --shadow-part: 0 1px 0 oklch(20% 0.01 80 / 0.14), 0 6px 12px -6px oklch(20% 0.01 80 / 0.25);
+  --shadow-panel: 0 1px 0 oklch(20% 0.01 80 / 0.06), 0 18px 36px -20px oklch(20% 0.02 80 / 0.22);
+  --slot: inset 0 1px 2px oklch(20% 0.01 80 / 0.18);
   color-scheme: light;
 }
+/* Ribbon, colourway two-in-the-morning: blue-black night; the lit thing is the 7level aqua instead of the amber window */
 [data-theme=dark] {
-  --bg: #061329; --panel: #091B36; --panel-2: #102747; --line: #1f3a5e;
-  --ink: #F0EEE9; --ink-2: #CDDDEA; --ink-3: #8ea6bf;
-  --accent: #85CED1; --accent-ink: #091B36; --accent-soft: #102747; --signal: #85CED1;
-  --focus: #85CED1;
+  --bg: oklch(13.2% 0.022 258); --panel: oklch(16.4% 0.024 258); --panel-2: oklch(20.5% 0.024 258); --panel-3: oklch(23% 0.022 258);
+  --line: oklch(27% 0.022 258); --line-2: oklch(22% 0.022 258);
+  --ink: oklch(93.5% 0.012 85); --ink-2: oklch(80% 0.016 255); --ink-3: oklch(68% 0.02 255);
+  --accent: #85CED1; --accent-ink: #091B36; --accent-soft: oklch(82% 0.06 195 / 0.16);
+  --signal: #85CED1; --focus: oklch(86% 0.07 195);
+  --band: oklch(10.5% 0.02 258); --band-2: oklch(19.5% 0.036 250);
+  --metal-hi: oklch(34% 0.014 255); --metal-lo: oklch(24% 0.014 255);
+  --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.07);
+  --shadow-part: 0 1px 0 oklch(0% 0 0 / 0.55), 0 8px 14px -6px oklch(0% 0 0 / 0.55);
+  --shadow-panel: 0 1px 0 oklch(0% 0 0 / 0.5), 0 24px 48px -16px oklch(4% 0.02 258 / 0.8);
+  --slot: inset 0 1px 3px oklch(0% 0 0 / 0.6);
   color-scheme: dark;
 }
 
 html, body, #root { height: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+html, body { overflow-x: clip; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; -webkit-font-smoothing: antialiased; }
 ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* Нажатие: короткий отклик, только transform */
 .press { transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
-.press:active:not(:disabled) { transform: scale(0.97); }
+.press:active:not(:disabled) { transform: translateY(1px); }
 
 /* Модальные окна: вход 220ms из 0.96, выход быстрее — 150ms (класс .closing держится, пока окно уходит) */
 .modal-backdrop { transition: opacity 200ms ease; opacity: 1; }
@@ -104,11 +123,18 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); 
 .logo-dark { display: none; }
 [data-theme=dark] .logo-light { display: none; } [data-theme=dark] .logo-dark { display: inline-block; }
 
-/* Подпись раздела из гайдбука: моноширинная, с бирюзовым квадратом */
-.eyebrow { font: 700 12px/1.6 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
-.eyebrow::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: #85CED1; vertical-align: -1px; }
-h1, h2, h3 { letter-spacing: -0.02em; }
+/* Заголовки: Onest 400, плотно; крупные цифры тем же начертанием */
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.035em; font-synthesis: none; overflow-wrap: break-word; min-width: 0; }
+.display-500 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.02em; }
+
+/* Детали Ribbon: выточенные кнопки, панели со светом сверху, утопленный паз */
+@layer components {
+  .part { background: linear-gradient(var(--metal-hi), var(--metal-lo)); box-shadow: var(--edge-light), var(--shadow-part); }
+  .part-lit { box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.22), var(--shadow-part); }
+  .panel { box-shadow: var(--edge-light), var(--shadow-panel); }
+  .slot { box-shadow: var(--slot); }
+}
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Фон иллюстрации: изометрическая сетка из гайдбука */
-.brand-art { background-image: repeating-linear-gradient(30deg, transparent 0 31px, #85ced133 31px 32px), repeating-linear-gradient(-30deg, transparent 0 31px, #85ced133 31px 32px); }
+.brand-art { background: linear-gradient(var(--band-2), var(--band)); }

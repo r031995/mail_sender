@@ -7,7 +7,7 @@ import { useTheme, setTheme } from '../lib/theme';
 
 function ThemeToggle() {
   const t = useTheme(); const dark = t === 'dark';
-  return <button onClick={() => setTheme(dark ? 'light' : 'dark')} className="press grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink-2 hover:border-ink hover:text-ink" aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} title={dark ? 'Светлая тема' : 'Тёмная тема'}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>;
+  return <button onClick={() => setTheme(dark ? 'light' : 'dark')} className="press part grid size-9 shrink-0 place-items-center rounded-full border border-line text-ink-2 hover:text-ink" aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'} title={dark ? 'Светлая тема' : 'Тёмная тема'}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</button>;
 }
 
 export const NAV = [
@@ -27,21 +27,21 @@ function Sidebar({ user, unread, onNavigate }) {
       <div className="px-4 pt-5 pb-6">
         <img src="/brand/horizontal-color.svg" alt="7level" width="120" height="32" className="pixel logo-light" />
         <img src="/brand/horizontal-dark.svg" alt="7level" width="120" height="32" className="pixel logo-dark" />
-        <div className="eyebrow mt-3 text-[11px]">Рассылки / Минск</div>
+        <div className="mt-2.5 text-[13px] font-medium text-ink-3">Рассылки</div>
       </div>
       <nav className="flex flex-1 flex-col gap-0.5 px-2">
         {NAV.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} onClick={onNavigate}
-            className={({ isActive }) => cx('press relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm', isActive ? 'bg-panel-2 font-bold text-ink before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:bg-aqua' : 'font-medium text-ink-2 hover:bg-panel-2/60 hover:text-ink')}>
+            className={({ isActive }) => cx('press relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm', isActive ? 'part font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-[2px] before:rounded-full before:bg-accent' : 'font-medium text-ink-2 hover:bg-panel-2/60 hover:text-ink')}>
             <Icon className="size-4" />
             <span className="flex-1">{label}</span>
-            {to === '/inbox' && unread > 0 && <span className="tabular rounded-full bg-aqua px-1.5 text-[11px] font-bold leading-5 text-navy">{unread}</span>}
+            {to === '/inbox' && unread > 0 && <span className="tabular rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-accent-ink">{unread}</span>}
           </NavLink>
         ))}
       </nav>
       <div className="border-t border-line p-3">
         <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-          <div className="grid size-7 place-items-center rounded-full bg-panel-2 text-xs font-semibold uppercase text-ink-2">{(user?.name || user?.email || '?')[0]}</div>
+          <div className="grid size-7 place-items-center part rounded-full text-xs font-semibold text-ink-2">{(user?.name || user?.email || '?')[0].toUpperCase()}</div>
           <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-medium">{user?.name || 'Администратор'}</div><div className="truncate text-xs text-ink-3">{user?.email}</div></div>
           <button className="press rounded-md p-1.5 text-ink-3 hover:bg-panel-2 hover:text-ink" title="Выйти" onClick={async () => { await post('/auth/logout'); nav('/login'); }}><LogOut className="size-4" /></button>
         </div>
@@ -106,12 +106,12 @@ export default function Layout({ user }) {
   }, []);
   return (
     <div className="flex h-full">
-      <aside className="hidden w-60 shrink-0 border-r border-line bg-panel lg:block"><Sidebar user={user} unread={unread} /></aside>
-      {mobP.mounted && <div className={cx('fixed inset-0 z-40 lg:hidden', mobP.closing && 'closing pointer-events-none')}><div className="modal-backdrop absolute inset-0 bg-black/40" onClick={() => setMob(false)} /><aside className="drawer-left absolute inset-y-0 left-0 w-64 border-r border-line bg-panel"><Sidebar user={user} unread={unread} onNavigate={() => setMob(false)} /></aside></div>}
+      <aside className="hidden w-60 shrink-0 border-r border-line bg-panel-2 lg:block"><Sidebar user={user} unread={unread} /></aside>
+      {mobP.mounted && <div className={cx('fixed inset-0 z-40 lg:hidden', mobP.closing && 'closing pointer-events-none')}><div className="modal-backdrop absolute inset-0 bg-black/40" onClick={() => setMob(false)} /><aside className="drawer-left absolute inset-y-0 left-0 w-64 border-r border-line bg-panel-2"><Sidebar user={user} unread={unread} onNavigate={() => setMob(false)} /></aside></div>}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel/80 px-4 backdrop-blur lg:px-8">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-bg/85 px-4 backdrop-blur lg:px-8">
           <button className="press rounded-md p-1.5 text-ink-2 lg:hidden" onClick={() => setMob(true)} aria-label="Меню">{mob ? <X className="size-5" /> : <Menu className="size-5" />}</button>
-          <button onClick={() => setPal(true)} className="press flex h-9 w-full max-w-md items-center gap-2 rounded-lg border border-line bg-panel-2/60 px-3 text-sm text-ink-3 hover:text-ink-2">
+          <button onClick={() => setPal(true)} className="press slot flex h-9 w-full max-w-md items-center gap-2 rounded-full border border-line bg-panel px-3.5 text-sm text-ink-3 hover:text-ink-2">
             <Search className="size-4" /><span className="flex-1 text-left">Поиск компаний и действий</span><kbd className="hidden rounded border border-line bg-panel px-1.5 text-[11px] sm:block">Ctrl K</kbd>
           </button>
           <div className="flex-1" />

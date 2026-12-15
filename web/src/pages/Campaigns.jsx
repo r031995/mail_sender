@@ -19,7 +19,7 @@ export default function Campaigns() {
           </div>
           {data.map(c => (
             <div key={c.id} className="row-hover grid cursor-pointer grid-cols-1 gap-2 border-b border-line px-5 py-4 last:border-0 md:grid-cols-[1fr_120px_200px_90px_90px_40px] md:items-center md:gap-4" onClick={() => nav(`/campaigns/${c.id}`)}>
-              <div className="min-w-0"><div className="truncate text-sm font-medium">{c.name}</div><div className="mt-0.5 text-xs text-ink-3">{c.steps} {c.steps === 1 ? 'письмо' : c.steps < 5 ? 'письма' : 'писем'} · {c.mailbox_ids.length} ящ. · создана {fmt.date(c.created_at)}</div></div>
+              <div className="min-w-0"><div className="truncate text-sm font-medium">{c.name}</div><div className="mt-0.5 text-xs text-ink-3">{c.steps} {c.steps === 1 ? 'письмо' : c.steps < 5 ? 'письма' : 'писем'}, {c.mailbox_ids.length} ящ., создана {fmt.date(c.created_at)}</div></div>
               <div><Badge tone={CAMPAIGN_STATUS[c.status][1]} dot>{CAMPAIGN_STATUS[c.status][0]}</Badge></div>
               <div className="flex items-center gap-2"><Progress value={c.stats.total ? c.stats.contacted / c.stats.total : 0} className="flex-1" /><span className="w-20 text-right text-xs text-ink-2 tabular">{fmt.n(c.stats.contacted)}/{fmt.n(c.stats.total)}</span></div>
               <div className="text-sm tabular md:text-right">{fmt.n(c.stats.replied)}</div>

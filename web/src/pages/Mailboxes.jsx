@@ -84,12 +84,12 @@ export default function Mailboxes() {
                     <div className="flex items-center gap-2"><span className="truncate text-[15px] font-semibold">{m.email}</span>
                       {!m.enabled ? <Badge>Выключен</Badge> : m.health === 'paused' ? <Badge tone="red" dot>Остановлен</Badge> : ok ? <Badge tone="green" dot>Работает</Badge> : <Badge tone="amber" dot>Ошибка</Badge>}
                     </div>
-                    <div className="mt-0.5 text-xs text-ink-3">{m.from_name || 'Без имени'} · всего отправлено {fmt.n(m.sent_total)}</div>
+                    <div className="mt-0.5 text-xs text-ink-3">{m.from_name || 'Без имени'}, всего отправлено {fmt.n(m.sent_total)}</div>
                   </div>
                   <Toggle checked={!!m.enabled} onChange={async v => { await put(`/mailboxes/${m.id}`, { enabled: v }); reload(); }} />
                 </div>
                 <div className="mt-4">
-                  <div className="mb-1.5 flex justify-between text-xs text-ink-2"><span>Сегодня</span><span className="tabular">{m.sent_today} из {m.limit_today}{m.limit_today < m.daily_limit ? ` · прогрев до ${m.daily_limit}` : ''}</span></div>
+                  <div className="mb-1.5 flex justify-between text-xs text-ink-2"><span>Сегодня</span><span className="tabular">{m.sent_today} из {m.limit_today}{m.limit_today < m.daily_limit ? `, прогрев до ${m.daily_limit}` : ''}</span></div>
                   <Progress value={m.limit_today ? m.sent_today / m.limit_today : 0} />
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
@@ -109,7 +109,7 @@ export default function Mailboxes() {
         </div>
       )}
       <Card className="mt-6 p-5 text-[13px] leading-relaxed text-ink-2">
-        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-ink"><CheckCircle2 className="size-4 text-emerald-500" />Как ящики защищены от бана</div>
+        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-ink"><CheckCircle2 className="size-4 text-accent" />Как ящики защищены от бана</div>
         Новые ящики прогреваются постепенно. Письма уходят только в рабочее окно кампании, с паузами в несколько минут. Если доля недоставленных писем больше 10%, или почтовый сервис отказывает в отправке, ящик сам встаёт на паузу, и вам приходит уведомление.
       </Card>
       <MailboxModal box={edit} presets={data.presets} onClose={() => setEdit(null)} onSaved={reload} />
