@@ -1,0 +1,8 @@
+services:
+  site:
+    build: .
+    image: 7level-site-hallmark:latest
+    container_name: site-7level-hallmark
+    restart: unless-stopped
+    ports:
+      - "8792:80"
