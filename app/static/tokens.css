@@ -1,0 +1,62 @@
+/* Hallmark tokens · Coral, adapted for an app screen in two modes (light and dark) */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.3rem; --text-2xl: 1.6rem; --text-3xl: 2.25rem;
+  --text-display-s: 1.3rem; --text-display: 1.6rem; --text-section: 1.125rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1440px; --gutter: 32px; --gap-columns: 16px; --section-gap-s: 40px; --section-gap: 64px; --section-gap-l: 96px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Coral paper, ink and the one coral signal */
+  --color-paper: oklch(97% 0.006 55); --color-paper-2: oklch(94.6% 0.007 55); --color-paper-3: oklch(91.8% 0.009 55);
+  --color-cotton: oklch(98.8% 0.0045 80);
+  --color-ink: oklch(21% 0.012 38); --color-ink-2: oklch(29% 0.013 40); --color-muted: oklch(44% 0.013 45); --color-faint: oklch(48% 0.012 50);
+  --color-rule: oklch(88% 0.009 55); --color-rule-2: oklch(81% 0.011 55);
+  --color-accent: oklch(52% 0.15 32); --color-accent-ink: oklch(98.8% 0.0045 80); --color-focus: oklch(54% 0.17 30);
+  --color-board: oklch(24% 0.012 40); --color-board-type: oklch(97% 0.006 70); --color-board-hover: oklch(32% 0.013 40);
+  --color-scrim: oklch(21% 0.012 38 / 0.32);
+  --color-error: oklch(50% 0.17 27); --color-success: oklch(48% 0.11 150); --color-caution: oklch(60% 0.12 75);
+
+  /* chart series: my ads on the coral ramp, competitors on the warm-grey ramp */
+  --color-mine: oklch(55% 0.15 32); --color-mine-2: oklch(67% 0.12 32); --color-mine-3: oklch(78% 0.08 32);
+  --color-comp: oklch(60% 0.02 60); --color-comp-strong: oklch(40% 0.02 50); --color-comp-soft: oklch(78% 0.015 60);
+  --color-s-calls: oklch(36% 0.02 45); --color-s-msg: oklch(60% 0.07 160);
+  --color-s4: oklch(66% 0.11 80); --color-s5: oklch(48% 0.07 340); --color-s6: oklch(55% 0.05 220); --color-s7: oklch(56% 0.09 130); --color-s8: oklch(44% 0.09 45);
+
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --weight-light: 300; --weight-regular: 400; --weight-medium: 500; --display-weight: 300; --tracking-display: -0.02em;
+
+  --radius-card: 20px; --radius-inner: 12px; --radius-control: 12px; --radius-pill: 999px; --radius-panel: 24px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(20% 0.01 35 / 0.05);
+  --shadow-float: 0 12px 32px -12px oklch(25% 0.02 45 / 0.28), 0 0 0 1px oklch(30% 0.01 45 / 0.06);
+  --press-groove: inset 0 1px 2px oklch(32% 0.03 50 / 0.12), 0 0 0 1px oklch(32% 0.03 50 / 0.08);
+
+  /* the project's own names, kept so app.js reads them unchanged */
+  --bg: var(--color-paper); --surface: var(--color-paper-2); --surface-2: var(--color-paper-3); --field: var(--color-cotton);
+  --line: var(--color-rule); --text: var(--color-ink); --text-2: var(--color-muted); --text-3: var(--color-faint);
+  --mine: var(--color-mine); --comp: var(--color-comp); --accent: var(--color-accent);
+  --good: var(--color-success); --bad: var(--color-error); --warn: var(--color-caution);
+  --radius: var(--radius-card);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(17% 0.01 50); --color-paper-2: oklch(20.5% 0.011 50); --color-paper-3: oklch(25% 0.012 50);
+  --color-cotton: oklch(15% 0.009 50);
+  --color-ink: oklch(94% 0.008 70); --color-ink-2: oklch(86% 0.01 65); --color-muted: oklch(76% 0.012 60); --color-faint: oklch(70% 0.012 60);
+  --color-rule: oklch(29% 0.012 50); --color-rule-2: oklch(36% 0.013 50);
+  --color-accent: oklch(74% 0.12 32); --color-accent-ink: oklch(17% 0.01 50); --color-focus: oklch(74% 0.15 30);
+  --color-board: oklch(90% 0.01 65); --color-board-type: oklch(18% 0.01 50); --color-board-hover: oklch(96% 0.008 70);
+  --color-scrim: oklch(8% 0.01 40 / 0.6);
+  --color-error: oklch(72% 0.14 27); --color-success: oklch(74% 0.12 150); --color-caution: oklch(78% 0.12 80);
+  --color-mine: oklch(72% 0.13 32); --color-mine-2: oklch(62% 0.11 32); --color-mine-3: oklch(52% 0.08 32);
+  --color-comp: oklch(62% 0.018 60); --color-comp-strong: oklch(82% 0.015 60); --color-comp-soft: oklch(45% 0.012 60);
+  --color-s-calls: oklch(88% 0.015 65); --color-s-msg: oklch(70% 0.07 160);
+  --color-s4: oklch(76% 0.1 80); --color-s5: oklch(68% 0.07 340); --color-s6: oklch(70% 0.05 220); --color-s7: oklch(72% 0.08 130); --color-s8: oklch(62% 0.08 45);
+  --shadow-card: none;
+  --shadow-float: 0 0 0 1px oklch(36% 0.013 50);
+  --press-groove: inset 0 0 0 1px oklch(29% 0.012 50);
+}
