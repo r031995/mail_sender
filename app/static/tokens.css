@@ -1,62 +1,94 @@
-/* Hallmark tokens · Coral, adapted for an app screen in two modes (light and dark) */
+/* Hallmark tokens · Cobalt (by request), adapted for an app screen in two modes: light is Cobalt as written, dark is its graphite counterpart */
+
+/* Self-hosted faces (copied from @fontsource, OFL; licences beside them in ./fonts).
+   Familjen Grotesk has no Cyrillic, so the display role is one family built from two files:
+   Familjen Grotesk draws the figures and numeric signs, Onest (a Cyrillic grotesk) draws every letter. */
+@font-face { font-family: "Cobalt Display"; src: url("./fonts/familjen-grotesk-latin-400-normal.woff2") format("woff2"); font-weight: 300 400; font-style: normal; font-display: swap; unicode-range: U+0030-0039, U+0025, U+002B-002E, U+2013-2014, U+2212; }
+@font-face { font-family: "Cobalt Display"; src: url("./fonts/familjen-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; unicode-range: U+0030-0039, U+0025, U+002B-002E, U+2013-2014, U+2212; }
+@font-face { font-family: "Cobalt Display"; src: url("./fonts/onest-cyrillic-300-normal.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Cobalt Display"; src: url("./fonts/onest-latin-300-normal.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; unicode-range: U+0000-002F, U+003A-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-2012, U+2015-206F, U+20AC, U+2122, U+2191, U+2193, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Cobalt Display"; src: url("./fonts/onest-cyrillic-400-normal.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Cobalt Display"; src: url("./fonts/onest-latin-400-normal.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0000-002F, U+003A-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-2012, U+2015-206F, U+20AC, U+2122, U+2191, U+2193, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-cyrillic-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+25B2, U+25BC, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-cyrillic-500-normal.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "IBM Plex Sans"; src: url("./fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+25B2, U+25BC, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; src: url("./fonts/jetbrains-mono-cyrillic-400-normal.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "JetBrains Mono"; src: url("./fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 :root {
   color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.3rem; --text-2xl: 1.6rem; --text-3xl: 2.25rem;
-  --text-display-s: 1.3rem; --text-display: 1.6rem; --text-section: 1.125rem; --text-title: 1rem; --text-lead: 1rem;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem; --text-4xl: 3.25rem;
+  --text-display-s: 1.375rem; --text-display: 2rem; --text-section: 1.125rem; --text-title: 1rem; --text-lead: 1rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
   --container: 1440px; --gutter: 32px; --gap-columns: 16px; --section-gap-s: 40px; --section-gap: 64px; --section-gap-l: 96px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* Coral paper, ink and the one coral signal */
-  --color-paper: oklch(97% 0.006 55); --color-paper-2: oklch(94.6% 0.007 55); --color-paper-3: oklch(91.8% 0.009 55);
-  --color-cotton: oklch(98.8% 0.0045 80);
-  --color-ink: oklch(21% 0.012 38); --color-ink-2: oklch(29% 0.013 40); --color-muted: oklch(44% 0.013 45); --color-faint: oklch(48% 0.012 50);
-  --color-rule: oklch(88% 0.009 55); --color-rule-2: oklch(81% 0.011 55); --color-field-edge: oklch(60% 0.012 50);
-  --color-accent: oklch(52% 0.15 32); --color-accent-ink: oklch(98.8% 0.0045 80); --color-focus: oklch(54% 0.17 30);
-  --color-board: oklch(24% 0.012 40); --color-board-type: oklch(97% 0.006 70); --color-board-hover: oklch(32% 0.013 40);
-  --color-scrim: oklch(21% 0.012 38 / 0.32);
-  --color-error: oklch(50% 0.17 27); --color-success: oklch(48% 0.11 150); --color-caution: oklch(60% 0.12 75);
+  /* Cobalt: cool paper, blue-grey ink and hairlines, graphite, one electric cobalt signal */
+  --color-paper: oklch(98.6% 0.005 250); --color-paper-2: oklch(96.2% 0.008 252); --color-paper-3: oklch(93% 0.011 252);
+  --color-ink: oklch(21% 0.028 262); --color-ink-2: oklch(36% 0.022 260); --color-muted: oklch(47% 0.018 258); --color-faint: oklch(50% 0.018 258);
+  --color-rule: oklch(90% 0.009 252); --color-rule-2: oklch(83% 0.012 252); --color-field-edge: oklch(60% 0.016 256);
+  --color-graphite: oklch(21% 0.024 262); --color-graphite-2: oklch(26.5% 0.026 262); --color-graphite-ink: oklch(93% 0.010 250); --color-graphite-muted: oklch(72% 0.022 256); --color-graphite-rule: oklch(32% 0.026 262);
+  --color-accent: oklch(52% 0.19 258); --color-accent-2: oklch(76% 0.13 254); --color-accent-wash: oklch(95% 0.028 256); --color-accent-ink: oklch(98.6% 0.005 250); --color-focus: oklch(52% 0.19 258);
+  --color-accent-deep: oklch(43% 0.2 262); --color-accent-edge: oklch(39% 0.16 260);
+  --color-glyph-1: oklch(89% 0.025 254); --color-glyph-2: oklch(81% 0.045 255); --color-glyph-3: oklch(70% 0.085 256); --color-glyph-4: oklch(60% 0.13 257);
+  --color-graphite-glyph-1: oklch(33% 0.03 262); --color-graphite-glyph-2: oklch(41% 0.05 260); --color-graphite-glyph-3: oklch(53% 0.1 258);
+  --color-key-face: oklch(99.4% 0.003 250); --color-key-edge: oklch(80% 0.016 254); --color-field: oklch(99.4% 0.003 250);
+  --color-scrim: oklch(21% 0.028 262 / 0.36);
+  --color-error: oklch(52% 0.19 25); --color-success: oklch(50% 0.11 160); --color-caution: oklch(62% 0.12 75);
 
-  /* chart series: my ads on the coral ramp, competitors on the warm-grey ramp */
-  --color-mine: oklch(55% 0.15 32); --color-mine-2: oklch(67% 0.12 32); --color-mine-3: oklch(78% 0.08 32);
-  --color-comp: oklch(60% 0.02 60); --color-comp-strong: oklch(40% 0.02 50); --color-comp-soft: oklch(78% 0.015 60);
-  --color-s-calls: oklch(36% 0.02 45); --color-s-msg: oklch(60% 0.07 160);
-  --color-s4: oklch(66% 0.11 80); --color-s5: oklch(48% 0.07 340); --color-s6: oklch(55% 0.05 220); --color-s7: oklch(56% 0.09 130); --color-s8: oklch(44% 0.09 45);
+  /* chart series: my ads on the cobalt ramp, competitors on the blue-grey ramp */
+  --color-mine: oklch(52% 0.19 258); --color-mine-2: oklch(66% 0.15 254); --color-mine-3: oklch(79% 0.09 254);
+  --color-comp: oklch(70% 0.03 256); --color-comp-strong: oklch(42% 0.03 260); --color-comp-soft: oklch(82% 0.02 254);
+  --color-s-calls: oklch(30% 0.03 262); --color-s-msg: oklch(76% 0.13 254);
+  --color-s4: oklch(62% 0.1 195); --color-s5: oklch(52% 0.09 300); --color-s6: oklch(66% 0.11 75); --color-s7: oklch(56% 0.09 155); --color-s8: oklch(52% 0.13 25);
 
-  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "SF Pro Text", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "SF Pro Display", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --weight-light: 300; --weight-regular: 400; --weight-medium: 500; --display-weight: 300; --tracking-display: -0.02em;
+  --font-display: "Cobalt Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --weight-light: 300; --weight-regular: 400; --weight-medium: 500; --display-weight: 300; --figure-weight: 400; --tracking-display: -0.022em;
 
-  --radius-card: 20px; --radius-inner: 12px; --radius-control: 12px; --radius-pill: 999px; --radius-panel: 24px; --rule-hair: 1px;
-  --shadow-card: 0 1px 2px oklch(20% 0.01 35 / 0.05);
-  --shadow-float: 0 12px 32px -12px oklch(25% 0.02 45 / 0.28), 0 0 0 1px oklch(30% 0.01 45 / 0.06);
-  --press-groove: inset 0 1px 2px oklch(32% 0.03 50 / 0.12), 0 0 0 1px oklch(32% 0.03 50 / 0.08);
+  --radius-card: 8px; --radius-input: 6px; --radius-control: 6px; --radius-inner: 4px; --radius-pill: 999px; --radius-panel: 8px;
+  --cell-w: 8px; --cell-h: 16px; --cut: 8px; --cut-l: 16px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(21% 0.028 262 / 0.06);
+  --shadow-float: 0 16px 40px -16px oklch(21% 0.028 262 / 0.32), 0 0 0 1px oklch(21% 0.028 262 / 0.08);
+  --shadow-key: 0 3px 0 0 var(--color-key-edge), 0 6px 8px -4px oklch(21% 0.028 262 / 0.28), inset 0 1px 0 oklch(100% 0 0 / 0.9);
+  --shadow-key-accent: 0 3px 0 0 var(--color-accent-edge), 0 6px 8px -4px oklch(30% 0.12 260 / 0.45), inset 0 1px 0 oklch(100% 0 0 / 0.22);
+  --shadow-key-press: inset 0 1px 2px oklch(21% 0.028 262 / 0.14);
+  --shadow-tray: inset 0 1px 2px oklch(21% 0.028 262 / 0.1);
 
   /* the project's own names, kept so app.js reads them unchanged */
-  --bg: var(--color-paper); --surface: var(--color-paper-2); --surface-2: var(--color-paper-3); --field: var(--color-cotton);
+  --bg: var(--color-paper); --surface: var(--color-paper); --surface-2: var(--color-paper-2); --field: var(--color-field);
   --line: var(--color-rule); --text: var(--color-ink); --text-2: var(--color-muted); --text-3: var(--color-faint);
   --mine: var(--color-mine); --comp: var(--color-comp); --accent: var(--color-accent);
   --good: var(--color-success); --bad: var(--color-error); --warn: var(--color-caution);
   --radius: var(--radius-card);
 }
 
+/* Graphite counterpart: paper 17.5% L on the anchor hue, elevation lighter by ~3% a step,
+   ink 93%, accent L +12 and chroma -0.04, shadows replaced by hairline rings, hue never moves */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: oklch(17% 0.01 50); --color-paper-2: oklch(20.5% 0.011 50); --color-paper-3: oklch(25% 0.012 50);
-  --color-cotton: oklch(15% 0.009 50);
-  --color-ink: oklch(94% 0.008 70); --color-ink-2: oklch(86% 0.01 65); --color-muted: oklch(76% 0.012 60); --color-faint: oklch(70% 0.012 60);
-  --color-rule: oklch(29% 0.012 50); --color-rule-2: oklch(36% 0.013 50); --color-field-edge: oklch(54% 0.012 55);
-  --color-accent: oklch(74% 0.12 32); --color-accent-ink: oklch(17% 0.01 50); --color-focus: oklch(74% 0.15 30);
-  --color-board: oklch(90% 0.01 65); --color-board-type: oklch(18% 0.01 50); --color-board-hover: oklch(96% 0.008 70);
-  --color-scrim: oklch(8% 0.01 40 / 0.6);
-  --color-error: oklch(72% 0.14 27); --color-success: oklch(74% 0.12 150); --color-caution: oklch(78% 0.12 80);
-  --color-mine: oklch(72% 0.13 32); --color-mine-2: oklch(62% 0.11 32); --color-mine-3: oklch(52% 0.08 32);
-  --color-comp: oklch(62% 0.018 60); --color-comp-strong: oklch(82% 0.015 60); --color-comp-soft: oklch(45% 0.012 60);
-  --color-s-calls: oklch(88% 0.015 65); --color-s-msg: oklch(70% 0.07 160);
-  --color-s4: oklch(76% 0.1 80); --color-s5: oklch(68% 0.07 340); --color-s6: oklch(70% 0.05 220); --color-s7: oklch(72% 0.08 130); --color-s8: oklch(62% 0.08 45);
+  --color-paper: oklch(17.5% 0.014 262); --color-paper-2: oklch(20.5% 0.016 262); --color-paper-3: oklch(23.5% 0.018 262);
+  --color-ink: oklch(93% 0.010 250); --color-ink-2: oklch(84% 0.014 252); --color-muted: oklch(72% 0.02 256); --color-faint: oklch(68% 0.02 256);
+  --color-rule: oklch(29% 0.02 262); --color-rule-2: oklch(36% 0.022 262); --color-field-edge: oklch(52% 0.022 258);
+  --color-graphite: oklch(13.5% 0.014 262); --color-graphite-2: oklch(20% 0.018 262); --color-graphite-ink: oklch(91% 0.010 250); --color-graphite-muted: oklch(68% 0.02 256); --color-graphite-rule: oklch(26% 0.02 262);
+  --color-accent: oklch(68% 0.15 258); --color-accent-2: oklch(80% 0.1 254); --color-accent-wash: oklch(26% 0.06 260); --color-accent-ink: oklch(16% 0.02 262); --color-focus: oklch(72% 0.14 258);
+  --color-accent-deep: oklch(74% 0.15 258); --color-accent-edge: oklch(46% 0.14 260);
+  --color-glyph-1: oklch(27% 0.03 262); --color-glyph-2: oklch(34% 0.05 260); --color-glyph-3: oklch(45% 0.09 258); --color-glyph-4: oklch(56% 0.12 258);
+  --color-key-face: oklch(25.5% 0.02 262); --color-key-edge: oklch(12% 0.014 262); --color-field: oklch(15% 0.012 262);
+  --color-scrim: oklch(8% 0.01 262 / 0.62);
+  --color-error: oklch(72% 0.14 25); --color-success: oklch(74% 0.11 160); --color-caution: oklch(80% 0.11 80);
+  --color-mine: oklch(68% 0.15 258); --color-mine-2: oklch(58% 0.12 256); --color-mine-3: oklch(46% 0.09 256);
+  --color-comp: oklch(56% 0.03 256); --color-comp-strong: oklch(80% 0.02 254); --color-comp-soft: oklch(40% 0.02 258);
+  --color-s-calls: oklch(90% 0.012 250); --color-s-msg: oklch(52% 0.1 256);
+  --color-s4: oklch(72% 0.09 195); --color-s5: oklch(68% 0.08 300); --color-s6: oklch(78% 0.1 75); --color-s7: oklch(72% 0.08 155); --color-s8: oklch(68% 0.11 25);
   --shadow-card: none;
-  --shadow-float: 0 0 0 1px oklch(36% 0.013 50);
-  --press-groove: inset 0 0 0 1px oklch(29% 0.012 50);
+  --shadow-float: 0 0 0 1px oklch(36% 0.022 262);
+  --shadow-key: 0 3px 0 0 var(--color-key-edge), inset 0 1px 0 oklch(100% 0 0 / 0.07), inset 0 0 0 1px oklch(34% 0.022 262);
+  --shadow-key-accent: 0 3px 0 0 var(--color-accent-edge), inset 0 1px 0 oklch(100% 0 0 / 0.25);
+  --shadow-key-press: inset 0 1px 2px oklch(5% 0.01 262 / 0.6);
+  --shadow-tray: inset 0 1px 2px oklch(5% 0.01 262 / 0.5);
 }
