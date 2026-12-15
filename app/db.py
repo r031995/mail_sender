@@ -166,6 +166,11 @@ def init():
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {c} {t}")
         for k, v in DEFAULT_SETTINGS.items():
             con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
+        # one-off: review counts were compared ad by ad, which made false «новый отзыв» events — start them over
+        if not con.execute("SELECT 1 FROM settings WHERE key='fix_reviews_v1'").fetchone():
+            con.execute("DELETE FROM events WHERE type='review'")
+            con.execute("UPDATE sellers SET reviews=NULL")
+            con.execute("INSERT INTO settings(key, value) VALUES ('fix_reviews_v1', '1')")
         if con.execute("SELECT COUNT(*) FROM queries").fetchone()[0] == 0:
             con.executemany("INSERT INTO queries(name, url) VALUES (?, ?)", DEFAULT_QUERIES)
 

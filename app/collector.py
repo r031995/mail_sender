@@ -69,8 +69,15 @@ def _run(trigger):
                 seen.setdefault(a["ad_id"], a)
 
         ts = now()
+        # feedback_info differs between a seller's ads, so a seller's review count is the max over its ads this run
+        best = {}
+        for a in seen.values():
+            if a.get("reviews") is not None and a["reviews"] >= best.get(a["account_id"], (-1, None))[0]:
+                best[a["account_id"]] = (a["reviews"], a.get("rating"))
         for a in seen.values():
             a["is_mine"] = int(a["ad_id"] in my_ads or a["account_id"] in my_accounts)
+            if a["account_id"] in best:
+                a["reviews"], a["rating"] = best[a["account_id"]]
 
         alerts = []
         with db.tx() as con:
@@ -157,7 +164,8 @@ def _upsert_ad(con, run_id, ts, a, baseline) -> int:
                    VALUES (?,?,?,?,?,?,?,?)
                    ON CONFLICT(account_id) DO UPDATE SET name=COALESCE(excluded.name, name),
                    is_company=excluded.is_company, is_mine=MAX(is_mine, excluded.is_mine), last_seen=excluded.last_seen,
-                   reviews=COALESCE(excluded.reviews, reviews), rating=COALESCE(excluded.rating, rating)""",
+                   reviews=MAX(COALESCE(excluded.reviews, reviews), COALESCE(reviews, excluded.reviews)),
+                   rating=COALESCE(excluded.rating, rating)""",
                 (a["account_id"], a.get("seller"), int(a.get("company") or 0), a["is_mine"], ts, ts,
                  a.get("reviews"), a.get("rating")))
     old = con.execute("SELECT * FROM ads WHERE ad_id=?", (a["ad_id"],)).fetchone()
