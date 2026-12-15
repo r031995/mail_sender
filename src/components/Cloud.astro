@@ -1,0 +1,7 @@
+---
+// A point-cloud canvas. The engine (src/scripts/cloud.ts) fills it; with scripting off it stays an empty frame
+// and the caption beside it still says what it shows.
+interface Props { scene: string; id?: string; class?: string; tilt?: boolean; max?: number; zoom?: number }
+const { scene, id, class: cls = '', tilt = false, max, zoom } = Astro.props;
+---
+<div class:list={['cloud', cls]} id={id} data-cloud={scene} data-cloud-tilt={tilt ? '' : undefined} data-cloud-max={max} data-cloud-zoom={zoom}><canvas aria-hidden="true"></canvas></div>

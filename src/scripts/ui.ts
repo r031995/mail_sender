@@ -9,6 +9,22 @@ export function ui() {
     if (e.key === 'Escape' && nav?.classList.contains('open')) { nav.classList.remove('open'); menu?.setAttribute('aria-expanded', 'false'); menu?.focus(); }
   });
 
+  // The bar retracts while you read down and comes back the moment you scroll up.
+  const hdr = document.getElementById('hdr');
+  if (hdr) {
+    let last = scrollY, ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = scrollY, keep = nav?.classList.contains('open') || hdr.contains(document.activeElement);
+      if (Math.abs(y - last) < 6) return;
+      if (y > last && y > 240 && !keep) hdr.classList.add('is-away');
+      else if (y < last || y < 240) hdr.classList.remove('is-away');
+      last = y;
+    };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    hdr.addEventListener('focusin', () => hdr.classList.remove('is-away'));
+  }
+
   // Service finder: narrows the service sections as you type; ?q= from the nav search pre-fills it.
   const field = document.getElementById('q') as HTMLInputElement | null;
   if (!field) return;

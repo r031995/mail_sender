@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ContactClose from '../components/ContactClose.astro';
+import Cloud from '../components/Cloud.astro';
 import { contacts } from '../data';
 const jobs = [
   {
@@ -64,7 +65,7 @@ const lab = [['Proxmox', 'виртуализация'], ['Docker', 'контей
     <p class="lead">Руководил IT-сервисом, поддержкой и инфраструктурой. Сам собираю серверы, пишу SQL и Python и запускаю AI в продакшен.</p>
     <div class="actions">
       <a class="btn" href={contacts.tgHref} target="_blank" rel="noopener">Написать в Telegram</a>
-      <a class="btn btn--quiet" href={contacts.github} target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn--line" href={contacts.github} target="_blank" rel="noopener">GitHub</a>
     </div>
   </section>
 
@@ -91,13 +92,13 @@ const lab = [['Proxmox', 'виртуализация'], ['Docker', 'контей
     </ul>
   </section>
 
-  <section class="container" aria-labelledby="skills-title">
-    <div class="well">
-      <div class="head">
+  <section class="band" aria-labelledby="skills-title">
+    <div class="container">
+      <div class="head-split">
         <h2 id="skills-title">Навыки</h2>
         <p class="lead">Техническое образование (ПГС, AutoCAD) и больше десяти лет в IT.</p>
       </div>
-      <ul class="trio four" role="list">{skills.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}</ul>
+      <ul class="skills" role="list">{skills.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}</ul>
     </div>
   </section>
 
@@ -109,17 +110,21 @@ const lab = [['Proxmox', 'виртуализация'], ['Docker', 'контей
     <ul class="trio four lab" role="list" aria-label="Сервисы домашней лаборатории">{lab.map(([t, r]) => <li><h3>{t}</h3><p>{r}</p></li>)}</ul>
   </section>
 
-  <section class="container" aria-labelledby="ai-title">
-    <div class="band-ink">
-      <div class="grid">
+  <section class="container section--s" aria-labelledby="ai-title">
+    <div class="flow">
+      <div class="flow-text">
         <h2 id="ai-title">От звонка до решённой заявки</h2>
         <p>Так работала автоматизация поддержки, которую я запустил в Эрком Групп: голосовой ассистент отвечает клиенту, n8n и LLM готовят ответы операторам в Zammad.</p>
+        <ol class="log">
+          <li><h3>Звонок</h3><p>Голосовой ассистент на линии называет статус заказа и сам выполняет действия.</p></li>
+          <li><h3>n8n и LLM</h3><p>Модели через OpenRouter готовят подсказки ответов.</p></li>
+          <li><h3>Zammad</h3><p>Оператор отвечает клиенту по готовой подсказке.</p></li>
+        </ol>
       </div>
-      <ol class="steps steps--three">
-        <li><h3>Звонок</h3><p>Голосовой ассистент на линии называет статус заказа и сам выполняет действия.</p></li>
-        <li><h3>n8n и LLM</h3><p>Модели через OpenRouter готовят подсказки ответов.</p></li>
-        <li><h3>Zammad</h3><p>Оператор отвечает клиенту по готовой подсказке.</p></li>
-      </ol>
+      <figure class="frame ticks flow-fig">
+        <Cloud scene="ai" max={8000} zoom={1.15} />
+        <figcaption><span>Обращения проходят через модель</span><span>лаймом: готовые подсказки</span></figcaption>
+      </figure>
     </div>
   </section>
 

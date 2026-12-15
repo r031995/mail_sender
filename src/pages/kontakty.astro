@@ -15,8 +15,8 @@ import { contacts } from '../data';
     </ul>
   </section>
 
-  <section class="container" aria-labelledby="compose-title">
-    <div class="well compose">
+  <section class="band" aria-labelledby="compose-title">
+    <div class="container compose">
       <div class="compose-head">
         <h2 id="compose-title">Составить сообщение</h2>
         <p>Заполните два поля, и получится готовый текст. Скопируйте его и отправьте в Telegram. Форма ничего никуда не передаёт.</p>
@@ -30,8 +30,8 @@ import { contacts } from '../data';
         <div id="out" hidden>
           <div class="result" id="result" role="status"></div>
           <div class="actions">
-            <button class="btn btn--quiet" type="button" id="copy">Копировать</button>
-            <a class="btn btn--quiet" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram</a>
+            <button class="btn btn--line" type="button" id="copy">Копировать</button>
+            <a class="btn btn--line" href={contacts.tgHref} target="_blank" rel="noopener">Открыть Telegram</a>
           </div>
         </div>
       </form>

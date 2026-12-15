@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Cloud from '../components/Cloud.astro';
 import ContactClose from '../components/ContactClose.astro';
 import { services, contacts } from '../data';
 const find = (s: (typeof services)[number]) => [s.title, s.short, s.lead, ...s.items, ...s.stack].join(' ');
@@ -23,17 +24,19 @@ const find = (s: (typeof services)[number]) => [s.title, s.short, s.lead, ...s.i
     {services.map((s) => (
       <section class="svc" id={s.id} data-find={find(s)} aria-labelledby={`${s.id}-title`}>
         <div class="grid">
-          <div class="svc-head">
+          <figure class="frame ticks svc-fig">
+            <Cloud scene={s.scene} max={8000} zoom={1.12} />
+            <figcaption><span>{s.object}</span><span>{s.found}</span></figcaption>
+          </figure>
+          <div class="svc-body">
             <h2 id={`${s.id}-title`}>{s.title}</h2>
             <p class="lead">{s.lead}</p>
-            <div class="actions">
-              <a class="btn btn--quiet" href={contacts.tgHref} target="_blank" rel="noopener">Обсудить задачу</a>
-              {s.id === 'office' && <a class="link" href="/biznes/">Для бизнеса</a>}
-            </div>
-          </div>
-          <div class="svc-body">
             <ul class="ruled" role="list">{s.items.map((it) => <li>{it}</li>)}</ul>
             <ul class="tags" role="list" aria-label="Технологии">{s.stack.map((t) => <li class="tag">{t}</li>)}</ul>
+            <div class="actions">
+              <a class="btn btn--line" href={contacts.tgHref} target="_blank" rel="noopener">Обсудить задачу</a>
+              {s.id === 'office' && <a class="link" href="/biznes/">Для бизнеса</a>}
+            </div>
           </div>
         </div>
       </section>

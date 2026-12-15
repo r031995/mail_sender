@@ -4,16 +4,16 @@ import { services } from '../data';
 ---
 <Base title="Страница не найдена" description="Такой страницы нет." page="404">
   <section class="container hero hero--banner" aria-labelledby="hero-title">
-    <h1 class="poster" id="hero-title">Здесь пусто</h1>
+    <h1 id="hero-title">Здесь пусто</h1>
     <p class="lead">Похоже, ссылка устарела. Вернитесь на главную или посмотрите услуги.</p>
     <div class="actions">
       <a class="btn" href="/">На главную</a>
-      <a class="btn btn--quiet" href="/uslugi/">Услуги</a>
+      <a class="btn btn--line" href="/uslugi/">Услуги</a>
     </div>
   </section>
   <section class="container section--s" aria-label="Направления">
-    <ul class="ruled index" role="list">
-      {services.map((s) => <li><a href={`/uslugi/#${s.id}`}><h2 class="h3">{s.title}</h2><p>{s.short}</p></a></li>)}
+    <ul class="index index--plain" role="list">
+      {services.map((s) => <li><a class="index-row" href={`/uslugi/#${s.id}`}><h2 class="h3">{s.title}</h2><p>{s.short}</p></a></li>)}
     </ul>
   </section>
 </Base>

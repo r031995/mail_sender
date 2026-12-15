@@ -1,80 +1,102 @@
 ---
 import Base from '../layouts/Base.astro';
-import Photo from '../components/Photo.astro';
+import Cloud from '../components/Cloud.astro';
 import ContactClose from '../components/ContactClose.astro';
 import { services, contacts } from '../data';
-import { photos } from '../photos';
 const steps = [
   ['Диагностика', 'Уточняю симптомы, проверяю устройство или систему и объясняю, что нашёл.'],
   ['Согласование', 'Предлагаю варианты, материалы, стоимость и срок. Работаю только после вашего «да».'],
   ['Работа', 'Делаю аккуратно и по делу. Фиксирую, что заменено и настроено.'],
   ['Проверка', 'Повторяю тесты, показываю результат и рассказываю, как не допустить проблему снова.'],
 ];
-// A sample report: the states are an example, each office gets its own.
+// A sample report: the states are an example, each office gets its own. The layer number is the
+// group of points in the office cloud that the row's switch shows or hides.
 const audit = [
-  ['Компьютеры и ноутбуки', 'Температуры, диски, обновления', 'in', 'в порядке'],
-  ['Сеть и Wi-Fi', 'Покрытие и обрывы связи', 'out', 'можно отложить'],
-  ['Принтеры и кассы', 'Чековые принтеры, сканеры, МФУ', 'in', 'в порядке'],
-  ['Видеонаблюдение', 'Запись, архив, телефон', 'on', 'критично'],
-  ['Резервные копии', 'Копии и их восстановление', 'on', 'критично'],
-  ['Программы и 1С', 'Лицензии, обновления, пароли', 'in', 'в порядке'],
-];
+  ['Компьютеры и ноутбуки', 'Температуры, диски, обновления', 'ok', 'в порядке', 1],
+  ['Сеть и Wi-Fi', 'Покрытие и обрывы связи', 'later', 'можно отложить', 2],
+  ['Принтеры и кассы', 'Чековые принтеры, сканеры, МФУ', 'ok', 'в порядке', 3],
+  ['Видеонаблюдение', 'Запись, архив, телефон', 'found', 'критично', 4],
+  ['Резервные копии', 'Копии и их восстановление', 'found', 'критично', 5],
+  ['Программы и 1С', 'Лицензии, обновления, пароли', 'ok', 'в порядке', 6],
+] as const;
 const arrow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 ---
-<Base title="7level: IT-сервис в Минске, ремонт, сети, видеонаблюдение, AI" description="Ремонт и обслуживание компьютеров, сети и Wi-Fi, кассы, видеонаблюдение, серверы Proxmox и AI-автоматизация. Опыт руководства командой из 12 инженеров и 28 организаций на обслуживании." page="home" credits={[photos.switches]}>
-  <section class="container hero hero--ledge" aria-labelledby="hero-title">
-    <h1 class="poster" id="hero-title">Техника и IT, которые просто работают</h1>
-    <div class="hero-foot">
-      <div class="hero-text">
+<Base title="7level: IT-сервис в Минске, ремонт, сети, видеонаблюдение, AI" description="Ремонт и обслуживание компьютеров, сети и Wi-Fi, кассы, видеонаблюдение, серверы Proxmox и AI-автоматизация. Опыт руководства командой из 12 инженеров и 28 организаций на обслуживании." page="home">
+  <section class="hero hero--ledge" aria-labelledby="hero-title">
+    <Cloud scene="office" class="hero-cloud" tilt max={18000} />
+    <div class="container hero-base">
+      <h1 id="hero-title">Техника и IT, которые просто работают</h1>
+      <div class="hero-side">
         <p class="lead">Ремонт техники, сети, видеонаблюдение и AI‑агенты для бизнеса в Минске.</p>
         <div class="actions">
           <a class="btn" href={contacts.tgHref} target="_blank" rel="noopener">Заказать бесплатную оценку</a>
-          <a class="btn btn--quiet" href={contacts.phoneHref}>{contacts.phone}</a>
+          <a class="btn btn--line" href={contacts.phoneHref}>{contacts.phone}</a>
         </div>
       </div>
-      <figure class="register" id="ocenka">
-        <figcaption>Бесплатная оценка офиса: около часа, без оплаты и обязательств. Отчёт выглядит так (состояние для примера).</figcaption>
-        <ul class="ruled" role="list">
-          {audit.map(([name, what, state, label]) => (
-            <li><b>{name}</b><span>{what}</span><span class={`tag tag--${state}`}>{label}</span></li>
+    </div>
+  </section>
+
+  <section class="section audit" id="ocenka" aria-labelledby="audit-title">
+    <div class="container audit-grid">
+      <div class="audit-text">
+        <h2 id="audit-title">Бесплатная оценка офиса</h2>
+        <p class="lead">Около часа, без оплаты и обязательств. Отчёт выглядит так, состояние для примера.</p>
+        <ul class="layers" role="list">
+          {audit.map(([name, what, state, label, layer]) => (
+            <li>
+              <label class="layer">
+                <span class="layer-name"><b>{name}</b><small>{what}</small></span>
+                <span class={`state state--${state}`}>{label}</span>
+                <input class="switch" type="checkbox" role="switch" checked data-layer={layer} data-cloud-for="audit-cloud" aria-label={`Показать на схеме: ${name}`} />
+              </label>
+            </li>
           ))}
         </ul>
+      </div>
+      <figure class="frame ticks audit-fig">
+        <Cloud scene="office" id="audit-cloud" max={10000} zoom={1.2} />
+        <figcaption><span>Офис для примера, в точках</span><span>лаймом: найденное при оценке</span></figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="container section--s showcase" aria-label="Сеть офиса">
-    <Photo photo={photos.switches} ratio="21 / 9" />
-    <p class="caption">Компьютеры, сеть, принтеры, кассы и камеры офиса на одном обслуживании.</p>
-  </section>
-
-  <section class="container section section--flush-top" id="services" aria-labelledby="services-title">
-    <div class="head-split">
-      <h2 id="services-title">Что можно мне поручить</h2>
-      <p class="lead">От замены термопасты до серверной на Proxmox и голосового AI-ассистента. Одна точка входа для всей техники.</p>
-    </div>
-    <ul class="ruled index" role="list">
-      {services.map((s) => (
-        <li><a href={`/uslugi/#${s.id}`}><h3>{s.title}</h3><p>{s.short}</p><Fragment set:html={arrow} /></a></li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="container" id="process" aria-labelledby="process-title">
-    <div class="well">
-    <div class="head">
-      <h2 id="process-title">Прозрачно на каждом шаге</h2>
-      <p class="lead">Вы всегда знаете, что происходит с техникой и за что платите. Никаких «заодно поменяли» без согласования.</p>
-    </div>
-    <ol class="steps">
-      {steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}
-    </ol>
+  <section class="section" id="services" aria-labelledby="services-title">
+    <div class="container">
+      <div class="head-split">
+        <h2 id="services-title">Что можно мне поручить</h2>
+        <p class="lead">От замены термопасты до серверной на Proxmox и голосового AI-ассистента. Одна точка входа для всей техники.</p>
+      </div>
+      <ul class="index" role="list">
+        {services.map((s) => (
+          <li><a class="index-row" href={`/uslugi/#${s.id}`}><Cloud scene={s.scene} class="index-cloud" max={2600} zoom={1.25} /><h3>{s.title}</h3><p>{s.short}</p><Fragment set:html={arrow} /></a></li>
+        ))}
+      </ul>
     </div>
   </section>
 
-  <section class="container section--l" aria-label="Опыт">
-    <p class="statement">Больше десяти лет в IT. Руководил командой из 12 инженеров: 28 организаций и около 350 пользователей на поддержке.</p>
-    <p class="statement-foot"><a class="link" href="/opyt/">Где работал и что запускал</a></p>
+  <section class="band" id="process" aria-labelledby="process-title">
+    <div class="container">
+      <div class="head-split">
+        <h2 id="process-title">Прозрачно на каждом шаге</h2>
+        <p class="lead">Вы всегда знаете, что происходит с техникой и за что платите. Никаких «заодно поменяли» без согласования.</p>
+      </div>
+      <ol class="log">
+        {steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section--l" aria-label="Опыт">
+    <div class="container measure">
+      <figure class="ticks measured">
+        <p class="figure-big num">28</p>
+        <figcaption>организаций на поддержке</figcaption>
+      </figure>
+      <div class="measure-text">
+        <p class="statement">Больше десяти лет в IT. Руководил командой из 12 инженеров: 28 организаций и около 350 пользователей на поддержке.</p>
+        <p class="statement-foot"><a class="link" href="/opyt/">Где работал и что запускал</a></p>
+      </div>
+    </div>
   </section>
 
   <ContactClose />

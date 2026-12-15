@@ -1,9 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import Photo from '../components/Photo.astro';
+import Cloud from '../components/Cloud.astro';
 import ContactClose from '../components/ContactClose.astro';
 import { contacts } from '../data';
-import { photos } from '../photos';
 const included = [
   ['Компьютеры и ноутбуки', 'Профилактика, чистка, обновления, замена комплектующих по согласованию.'],
   ['Сеть и Wi-Fi', 'Стабильная связь, гостевая сеть, отдельные сегменты для касс и камер.'],
@@ -19,17 +18,17 @@ const plan = [
   ['Поддержка', 'Плановые визиты, удалённая помощь сотрудникам, быстрый выезд при поломке.', ''],
 ];
 ---
-<Base title="IT-обслуживание офисов" description="Абонентское IT-обслуживание малого бизнеса в Минске: компьютеры, сеть, кассы, принтеры, видеонаблюдение и резервные копии. Начинаем с оценки систем офиса за мой счёт." page="biznes" credits={[photos.laptop]}>
+<Base title="IT-обслуживание офисов" description="Абонентское IT-обслуживание малого бизнеса в Минске: компьютеры, сеть, кассы, принтеры, видеонаблюдение и резервные копии. Начинаем с оценки систем офиса за мой счёт." page="biznes">
   <section class="container hero hero--stage" aria-labelledby="hero-title">
     <div>
       <h1 id="hero-title">Свой IT‑отдел без найма в штат</h1>
       <p class="lead">Беру на себя технику офиса целиком, чтобы сотрудники работали, а не перезагружали роутер.</p>
       <div class="actions">
         <a class="btn" href={contacts.tgHref} target="_blank" rel="noopener">Заказать оценку офиса</a>
-        <a class="btn btn--quiet" href={contacts.phoneHref}>{contacts.phone}</a>
+        <a class="btn btn--line" href={contacts.phoneHref}>{contacts.phone}</a>
       </div>
     </div>
-    <Photo photo={photos.laptop} ratio="4 / 3" sizes="(min-width: 60rem) 55vw, 100vw" priority />
+    <Cloud scene="office-b" class="stage-cloud" tilt max={16000} />
   </section>
 
   <section class="container section" aria-labelledby="inc-title">
@@ -42,21 +41,29 @@ const plan = [
     </ul>
   </section>
 
-  <section class="container" aria-labelledby="plan-title">
-    <div class="well">
-      <div class="head">
+  <section class="band" aria-labelledby="plan-title">
+    <div class="container">
+      <div class="head-split">
         <h2 id="plan-title">Как начинаем</h2>
         <p class="lead">Первый шаг ничего не стоит и ни к чему не обязывает.</p>
       </div>
-      <ol class="steps">
-        {plan.map(([h, p, tag]) => <li><h3>{h}</h3>{tag && <span class="tag tag--in">{tag}</span>}<p>{p}</p></li>)}
+      <ol class="log">
+        {plan.map(([h, p, tag]) => <li><h3>{h}</h3><p>{p}</p>{tag && <span class="state state--found">{tag}</span>}</li>)}
       </ol>
     </div>
   </section>
 
-  <section class="container section--l" aria-label="Опыт">
-    <p class="statement">28 организаций и около 350 пользователей обслуживала команда 7level, которой я руководил.</p>
-    <p class="statement-foot lead">Я знаю, как выглядит порядок в IT небольшой компании и как его поддерживать. <a class="link" href="/opyt/">Подробнее об опыте</a></p>
+  <section class="section--l" aria-label="Опыт">
+    <div class="container measure">
+      <figure class="ticks measured">
+        <p class="figure-big num">350</p>
+        <figcaption>пользователей на поддержке, примерно</figcaption>
+      </figure>
+      <div class="measure-text">
+        <p class="statement">28 организаций и около 350 пользователей обслуживала команда 7level, которой я руководил.</p>
+        <p class="statement-foot lead">Я знаю, как выглядит порядок в IT небольшой компании и как его поддерживать. <a class="link" href="/opyt/">Подробнее об опыте</a></p>
+      </div>
+    </div>
   </section>
 
   <ContactClose title="Начнём с оценки" lead="Напишите в Telegram или позвоните: договоримся о времени, когда удобно приехать." />
