@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import httpx
 
 from . import db
-from .kufar import Client, KufarBlocked, KufarError
+from .kufar import CabinetAuthError, Client, KufarBlocked, KufarError, jwt_from_setting, my_items
 
 log = logging.getLogger("collector")
 _run_lock = threading.Lock()
@@ -97,8 +97,28 @@ def _run(trigger):
                             (ts, "gone", r["ad_id"], r["account_id"], r["is_mine"],
                              f"не видно в поиске {GONE_AFTER_DAYS}+ дн."))
 
-        # counters from item pages (best effort)
-        if s["fetch_item_pages"] == "1" and not (errors and "Доступ ограничен" in errors[0]):
+        blocked = bool(errors and "Доступ ограничен" in errors[0])
+        token = jwt_from_setting(s["kufar_cookie"])
+        if token and not blocked:
+            state["progress"] = "кабинет Kufar"
+            try:
+                items = my_items(token, s["proxy"])
+                for it in items:
+                    alerts += _apply_counters(run_id, it["ad_id"], it, my_ads, mine_hint=True)
+                got = sum(1 for it in items if it["views"] is not None)
+                msg_c = f"ok {now()[:16]}: объявлений {len(items)}, со счётчиками {got}"
+                if items and not got:
+                    msg_c += "; поля: " + ",".join(items[0]["raw_keys"][:40])
+                db.set_settings({"cabinet_status": msg_c})
+            except CabinetAuthError as e:
+                db.set_settings({"cabinet_status": f"ошибка {now()[:16]}: {e}"})
+                errors.append(str(e))
+                if s.get("cabinet_status", "").startswith("ok"):
+                    alerts.append("🔑 " + str(e))
+            except (KufarError, httpx.HTTPError, ValueError) as e:
+                db.set_settings({"cabinet_status": f"ошибка {now()[:16]}: {e}"})
+                errors.append(f"кабинет: {e}")
+        if s["fetch_item_pages"] == "1" and not blocked:
             alerts += _collect_counters(client, s, run_id, per_query, my_ads)
 
         status = "ok" if not errors else ("partial" if per_query else "error")
@@ -130,11 +150,16 @@ def _event(con, ts, type_, a, value=None, details=None):
 
 
 def _upsert_ad(con, run_id, ts, a, baseline) -> int:
-    con.execute("""INSERT INTO sellers(account_id, name, is_company, is_mine, first_seen, last_seen)
-                   VALUES (?,?,?,?,?,?)
+    old_s = con.execute("SELECT reviews FROM sellers WHERE account_id=?", (a["account_id"],)).fetchone()
+    if a.get("reviews") is not None and old_s and old_s["reviews"] is not None and a["reviews"] > old_s["reviews"]:
+        _event(con, ts, "review", a, a["reviews"] - old_s["reviews"], f"{old_s['reviews']} → {a['reviews']}, оценка {a.get('rating')}")
+    con.execute("""INSERT INTO sellers(account_id, name, is_company, is_mine, first_seen, last_seen, reviews, rating)
+                   VALUES (?,?,?,?,?,?,?,?)
                    ON CONFLICT(account_id) DO UPDATE SET name=COALESCE(excluded.name, name),
-                   is_company=excluded.is_company, is_mine=MAX(is_mine, excluded.is_mine), last_seen=excluded.last_seen""",
-                (a["account_id"], a["seller"], int(a["company"]), a["is_mine"], ts, ts))
+                   is_company=excluded.is_company, is_mine=MAX(is_mine, excluded.is_mine), last_seen=excluded.last_seen,
+                   reviews=COALESCE(excluded.reviews, reviews), rating=COALESCE(excluded.rating, rating)""",
+                (a["account_id"], a.get("seller"), int(a.get("company") or 0), a["is_mine"], ts, ts,
+                 a.get("reviews"), a.get("rating")))
     old = con.execute("SELECT * FROM ads WHERE ad_id=?", (a["ad_id"],)).fetchone()
     changed = old is None
     if old is None:
@@ -198,7 +223,7 @@ def _collect_counters(client, s, run_id, per_query, my_ads):
         n = int(s["item_pages_top_n"] or 0)
         for ads, _ in per_query.values():
             targets |= {a["ad_id"] for a in ads if a["position"] <= n}
-    alerts, got_any = [], False
+    alerts = []
     for i, ad_id in enumerate(sorted(targets), 1):
         state["progress"] = f"карточки {i}/{len(targets)}"
         try:
@@ -208,43 +233,53 @@ def _collect_counters(client, s, run_id, per_query, my_ads):
         except (KufarError, httpx.HTTPError) as e:
             log.info("item %s: %s", ad_id, e)
             continue
-        ts = now()
-        with db.tx() as con:
+        alerts += _apply_counters(run_id, ad_id, info, my_ads)
+    return alerts
+
+
+def _apply_counters(run_id, ad_id, info, my_ads, mine_hint=False):
+    alerts = []
+    ts = now()
+    with db.tx() as con:
+        old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
+        if old is None and info.get("ad") and info.get("active") is not False:
+            na = info["ad"]
+            na["is_mine"] = int(ad_id in my_ads or mine_hint)
+            _upsert_ad(con, run_id, ts, na, True)
             old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
-            if old is None and info.get("ad") and info.get("active") is not False:
-                na = info["ad"]
-                na["is_mine"] = int(ad_id in my_ads)
-                _upsert_ad(con, run_id, ts, na, True)
-                old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
-            if old is None:
-                continue
-            a = {"ad_id": ad_id, "account_id": old["account_id"], "is_mine": old["is_mine"]}
-            if info.get("active") is False and old["active"]:
-                con.execute("UPDATE ads SET active=0, closed_at=? WHERE ad_id=?", (ts, ad_id))
-                _event(con, ts, "gone", a, None, "объявление снято")
-                continue
-            con.execute("UPDATE ads SET last_seen=? WHERE ad_id=?", (ts, ad_id))
-            vals = {k: info.get(k) for k in ("views", "phone_views", "favorites")}
-            if all(v is None for v in vals.values()):
-                continue
-            got_any = True
-            for key, etype in (("views", "views"), ("phone_views", "calls"), ("favorites", "fav")):
-                v, prev = vals[key], old[key]
-                if v is not None and prev is not None and v > prev:
-                    _event(con, ts, etype, a, v - prev, f"{prev} → {v}")
-                    if etype == "calls" and old["is_mine"]:
-                        alerts.append(f"📞 «{(old['subject'] or '')[:40]}»: показов телефона +{v - prev} (всего {v})")
-            con.execute("UPDATE ads SET views=COALESCE(?,views), phone_views=COALESCE(?,phone_views), "
-                        "favorites=COALESCE(?,favorites) WHERE ad_id=?",
-                        (vals["views"], vals["phone_views"], vals["favorites"], ad_id))
-            con.execute("""INSERT INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid, views, phone_views, favorites)
-                           VALUES (?,?,?,?,?,?,?,?,?)
-                           ON CONFLICT(run_id, ad_id) DO UPDATE SET views=excluded.views,
-                           phone_views=excluded.phone_views, favorites=excluded.favorites""",
-                        (run_id, ad_id, ts, old["price_byn"], old["list_time"], old["paid"],
-                         vals["views"], vals["phone_views"], vals["favorites"]))
-    if targets and not got_any:
-        log.info("item pages gave no counters (Kufar may not expose them publicly)")
+        if old is None and mine_hint:
+            con.execute("""INSERT INTO ads(ad_id, account_id, subject, link, is_mine, active, first_seen, last_seen)
+                           VALUES (?,?,?,?,1,1,?,?)""",
+                        (ad_id, "", info.get("subject") or str(ad_id), f"https://www.kufar.by/item/{ad_id}", ts, ts))
+            old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
+        if old is None:
+            return alerts
+        a = {"ad_id": ad_id, "account_id": old["account_id"], "is_mine": old["is_mine"]}
+        if info.get("active") is False and old["active"]:
+            con.execute("UPDATE ads SET active=0, closed_at=? WHERE ad_id=?", (ts, ad_id))
+            _event(con, ts, "gone", a, None, "объявление снято")
+            return alerts
+        con.execute("UPDATE ads SET last_seen=? WHERE ad_id=?", (ts, ad_id))
+        if mine_hint and not old["is_mine"]:
+            con.execute("UPDATE ads SET is_mine=1 WHERE ad_id=?", (ad_id,))
+        vals = {k: info.get(k) for k in ("views", "phone_views", "favorites")}
+        if all(v is None for v in vals.values()):
+            return alerts
+        for key, etype in (("views", "views"), ("phone_views", "calls"), ("favorites", "fav")):
+            v, prev = vals[key], old[key]
+            if v is not None and prev is not None and v > prev:
+                _event(con, ts, etype, a, v - prev, f"{prev} → {v}")
+                if etype == "calls" and old["is_mine"]:
+                    alerts.append(f"📞 «{(old['subject'] or '')[:40]}»: показов телефона +{v - prev} (всего {v})")
+        con.execute("UPDATE ads SET views=COALESCE(?,views), phone_views=COALESCE(?,phone_views), "
+                    "favorites=COALESCE(?,favorites) WHERE ad_id=?",
+                    (vals["views"], vals["phone_views"], vals["favorites"], ad_id))
+        con.execute("""INSERT INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid, views, phone_views, favorites)
+                       VALUES (?,?,?,?,?,?,?,?,?)
+                       ON CONFLICT(run_id, ad_id) DO UPDATE SET views=excluded.views,
+                       phone_views=excluded.phone_views, favorites=excluded.favorites""",
+                    (run_id, ad_id, ts, old["price_byn"], old["list_time"], old["paid"],
+                     vals["views"], vals["phone_views"], vals["favorites"]))
     return alerts
 
 

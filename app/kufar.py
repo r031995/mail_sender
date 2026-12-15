@@ -149,6 +149,74 @@ class Client:
         return out
 
 
+# ---------------- personal cabinet (own ads stats) ----------------
+MY_ITEMS = "https://api.kufar.by/my-items-v2/v2/items"
+
+
+def jwt_from_setting(value: str) -> str:
+    v = (value or "").strip()
+    m = re.search(r"(?:^|;\s*)k_jwt=([^;]+)", v)
+    if m:
+        return m.group(1).strip()
+    if v.lower().startswith("bearer "):
+        return v[7:].strip()
+    return v if v.count(".") == 2 else ""
+
+
+class CabinetAuthError(KufarError):
+    pass
+
+
+def my_items(token: str, proxy: str = "") -> list[dict]:
+    """Own active ads with counters from the cabinet API. Raises CabinetAuthError on 401/403."""
+    out = []
+    with httpx.Client(timeout=30, proxy=proxy.strip() or None,
+                      headers={"User-Agent": UA, "Accept": "application/json",
+                               "Authorization": f"Bearer {token}",
+                               "Origin": "https://www.kufar.by", "Referer": "https://www.kufar.by/"}) as c:
+        for status in ("active",):
+            offset = 0
+            while True:
+                r = c.get(MY_ITEMS, params={"limit": 100, "offset": offset, "stats": 1, "status": status})
+                if r.status_code in (401, 403):
+                    raise CabinetAuthError("кабинет Kufar: токен не принят (истёк?) — обнови k_jwt в настройках")
+                if r.status_code >= 400:
+                    raise KufarError(f"кабинет Kufar: HTTP {r.status_code}")
+                j = r.json()
+                items = None
+                for d in _walk(j):
+                    for k, v in d.items():
+                        if isinstance(v, list) and v and isinstance(v[0], dict) and \
+                                any(x in v[0] for x in ("ad_id", "id", "list_id")):
+                            items = v
+                            break
+                    if items:
+                        break
+                items = items or []
+                for it in items:
+                    ad_id = it.get("ad_id") or it.get("id") or it.get("list_id")
+                    try:
+                        ad_id = int(ad_id)
+                    except (TypeError, ValueError):
+                        continue
+                    out.append({"ad_id": ad_id, "subject": it.get("subject"),
+                                "views": _find_int(it, VIEW_KEYS + ("views_total", "total_views")),
+                                "phone_views": _find_int(it, PHONE_KEYS + ("phone_shows", "show_phone", "phone_clicks", "phone_show")),
+                                "favorites": _find_int(it, FAV_KEYS + ("favourites", "favorite")),
+                                "raw_keys": sorted(_all_keys(it))[:80]})
+                if len(items) < 100:
+                    break
+                offset += 100
+    return out
+
+
+def _all_keys(o):
+    keys = set()
+    for d in _walk(o):
+        keys |= set(d.keys())
+    return keys
+
+
 # ---------------- parsing helpers ----------------
 def _with_param(url, key, value):
     p = urlsplit(url)
@@ -182,6 +250,12 @@ def _is_ad_list(v):
 
 
 def _find_listing(data):
+    try:
+        direct = data["props"]["initialState"]["listing"]
+        if isinstance(direct, dict) and isinstance(direct.get("ads"), list):
+            return _parse_listing_obj(direct)
+    except (KeyError, TypeError):
+        pass
     for d in _walk(data):
         if _is_ad_list(d.get("ads")):
             res = _parse_listing_obj(d)
@@ -202,15 +276,19 @@ def _parse_listing_obj(d: dict):
             if isinstance(p, dict) and p.get("label") == "next" and p.get("token"):
                 nxt = p["token"]
     total = d.get("total")
-    if total is None and isinstance(d.get("count"), int):
-        total = d["count"]
+    if total is None:
+        total = d.get("count")
+    try:
+        total = int(total)
+    except (TypeError, ValueError):
+        total = None
     norm = []
     for i, a in enumerate(ads, 1):
         n = normalize_ad(a)
         if n:
             n["position"] = i
             norm.append(n)
-    return {"ads": norm, "next": nxt, "total": total if isinstance(total, int) else None}
+    return {"ads": norm, "next": nxt, "total": total}
 
 
 def _param(lst, key):
@@ -243,7 +321,13 @@ def normalize_ad(a: dict):
         path = imgs[0].get("path")
         if path:
             image = f"https://rms.kufar.by/v1/list_thumbs_2x/{path}"
+    fb = a.get("feedback_info") or {}
+    try:
+        reviews, rating = int(fb.get("count")), float(fb.get("overall_score"))
+    except (TypeError, ValueError):
+        reviews, rating = None, None
     return {
+        "reviews": reviews, "rating": rating,
         "ad_id": ad_id,
         "account_id": str(a.get("account_id") or ""),
         "seller": name,

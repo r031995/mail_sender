@@ -37,7 +37,9 @@ CREATE TABLE IF NOT EXISTS sellers (
   is_mine INTEGER DEFAULT 0,
   first_seen TEXT,
   last_seen TEXT,
-  note TEXT
+  note TEXT,
+  reviews INTEGER,
+  rating REAL
 );
 
 CREATE TABLE IF NOT EXISTS ads (
@@ -98,12 +100,13 @@ DEFAULT_SETTINGS = {
     "interval_minutes": "120",
     "retention_days": "180",
     "max_pages": "3",
-    "fetch_item_pages": "1",       # open each tracked ad page for views (best effort)
+    "fetch_item_pages": "0",       # open ad pages (Kufar does not show public counters; off by default)
     "item_pages_scope": "top",     # top = mine + top-N competitors per query, all = every ad
     "item_pages_top_n": "15",
-    "my_account_ids": "",
+    "my_account_ids": "O6qaAB1te-BobFqGOJdXf_0",
     "my_ad_ids": "1098528491,1099501399,1099505230,1099505124,1098331905",
-    "kufar_cookie": "",
+    "kufar_cookie": "",            # k_jwt value (or whole Cookie header containing k_jwt=...)
+    "cabinet_status": "",
     "telegram_token": "",
     "telegram_chat_id": "",
     "notify_new_competitor_top": "5",
@@ -156,6 +159,10 @@ def ro():
 def init():
     with tx() as con:
         con.executescript(SCHEMA)
+        cols = {r[1] for r in con.execute("PRAGMA table_info(sellers)")}
+        for c, t in (("reviews", "INTEGER"), ("rating", "REAL")):
+            if c not in cols:
+                con.execute(f"ALTER TABLE sellers ADD COLUMN {c} {t}")
         for k, v in DEFAULT_SETTINGS.items():
             con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
         if con.execute("SELECT COUNT(*) FROM queries").fetchone()[0] == 0:

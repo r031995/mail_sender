@@ -21,7 +21,7 @@ const charts = [];
 const killCharts = () => { while (charts.length) charts.pop().destroy(); };
 
 const EV = { new: ['Новое', 'new'], bump: ['Поднято', ''], price: ['Цена', ''], promo: ['Платное', 'paid'], gone: ['Ушло', 'gone'],
-  reopened: ['Вернулось', 'new'], views: ['Просмотры', ''], calls: ['Телефон', 'mine'], fav: ['Избранное', ''] };
+  reopened: ['Вернулось', 'new'], views: ['Просмотры', ''], calls: ['Телефон', 'mine'], fav: ['Избранное', ''], review: ['Отзыв', 'new'] };
 const PAID = { highlight: 'выделение', polepos: 'VIP/вверху', ribbons: 'лента', halva: 'халва' };
 const paidLabel = p => (p || '').split(',').filter(Boolean).map(x => PAID[x] || x).join(', ');
 
@@ -62,7 +62,8 @@ async function pageOverview() {
   if (lr && lr.status === 'error') html += `<div class="banner err"><b>Последний сбор не удался.</b> ${esc(lr.message)}</div>`;
   else if (lr && lr.status === 'partial') html += `<div class="banner">Сбор прошёл частично: ${esc(lr.message)}</div>`;
   if (!lr) html += `<div class="banner">Первый сбор идёт или ещё не начинался. Он займёт несколько минут; события появятся со второго сбора.</div>`;
-  if (lr && !s.has_counters) html += `<div class="banner">Счётчики просмотров и звонков пока не получены. Для своих объявлений вставь cookie Kufar в <a href="#/settings">настройках</a>.</div>`;
+  if (lr && !s.has_counters) html += `<div class="banner">Просмотры и показы телефона твоих объявлений берутся из кабинета Kufar. Вставь токен входа (k_jwt) в <a href="#/settings">настройках</a>.${s.cabinet_status ? ' Статус: ' + esc(s.cabinet_status) : ''}</div>`;
+  else if ((s.cabinet_status || '').startsWith('ошибка')) html += `<div class="banner err">${esc(s.cabinet_status)}. <a href="#/settings">Обновить токен</a></div>`;
   const pn = s.pos_now || {}, pt = s.pos_then || {};
   html += `<div class="section-title">Мои объявления</div><div class="grid kpis">
     ${kpi('Просмотры', fmt(c.views_mine), delta(c.views_mine, p.views_mine), '--mine')}
@@ -71,10 +72,10 @@ async function pageOverview() {
     ${kpi('Средняя лучшая позиция', pn.v ? fmt(pn.v) : '—', pt.v && pn.v ? delta(+pn.v.toFixed(1), +pt.v.toFixed(1), true).replace('к прошлому периоду', 'с начала периода') : '', '--mine')}
     ${kpi('В топ-10 по запросам', pn.n ? `${pn.top10 || 0} из ${s.queries}` : '—', pn.n ? `в топ-3: ${pn.top3 || 0}` : '', '--mine')}
     ${kpi('Активных объявлений', fmt(s.active_my_ads), `мои поднятия за период: ${fmt(c.bump_mine)}`, '--mine')}
+    ${kpi('Новых отзывов', fmt(c.review_mine), s.my_reviews && s.my_reviews.r != null ? `всего ${fmt(s.my_reviews.r)}, оценка ${fmt(s.my_reviews.rt)}` : '', '--mine')}
   </div>
   <div class="section-title">Конкуренты</div><div class="grid kpis">
-    ${kpi('Просмотры у конкурентов', fmt(c.views_comp), delta(c.views_comp, p.views_comp) || '<span class="dim">топ выдачи по запросам</span>', '--comp')}
-    ${kpi('Показы телефона у конкурентов', fmt(c.calls_comp), delta(c.calls_comp, p.calls_comp), '--comp')}
+    ${kpi('Новых отзывов у конкурентов', fmt(c.review_comp), delta(c.review_comp, p.review_comp) || '<span class="dim">≈ выполненные заказы</span>', '--comp')}
     ${kpi('Новых объявлений', fmt(c.new_comp), delta(c.new_comp, p.new_comp), '--comp')}
     ${kpi('Поднятий', fmt(c.bump_comp), delta(c.bump_comp, p.bump_comp), '--comp')}
     ${kpi('Включили платное продвижение', fmt(c.promo_comp), delta(c.promo_comp, p.promo_comp), '--comp')}
@@ -159,8 +160,8 @@ async function pageCompetitors() {
   const list = await api('/competitors?days=' + state.days);
   const render = f => {
     const l = list.filter(x => !f || (x.name || '').toLowerCase().includes(f));
-    $('#ct').innerHTML = l.length ? `<table><thead><tr><th>Продавец</th><th class="num">Лучшее место</th><th class="num">Запросов в топ-10</th><th class="num">Активных</th><th class="num">Новых</th><th class="num">Поднятий</th><th class="num">Платных сейчас</th><th class="num">Просмотры</th><th class="num">Ср. цена</th><th>Последнее поднятие</th></tr></thead><tbody>
-      ${l.map(x => `<tr class="click" data-seller="${esc(x.account_id)}"><td><b>${esc(x.name || 'без имени')}</b> ${x.is_company ? '<span class="pill">компания</span>' : ''}${x.note ? `<div class="small dim">${esc(x.note)}</div>` : ''}</td><td class="num">${x.best_pos ?? '—'}</td><td class="num">${fmt(x.top10_queries)}</td><td class="num">${fmt(x.active_ads)}</td><td class="num">${fmt(x.new_ads)}</td><td class="num">${fmt(x.bumps)}</td><td class="num">${fmt(x.paid_now)}</td><td class="num">${x.views ? fmt(x.views) : '—'}</td><td class="num">${x.avg_price ? price(x.avg_price) : '—'}</td><td class="dim">${x.last_bump ? ago(x.last_bump) : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Пока пусто — дождись первого сбора</div>';
+    $('#ct').innerHTML = l.length ? `<table><thead><tr><th>Продавец</th><th class="num">Лучшее место</th><th class="num">Запросов в топ-10</th><th class="num">Активных</th><th class="num">Новых</th><th class="num">Поднятий</th><th class="num">Платных сейчас</th><th class="num">Отзывы</th><th class="num">+ за период</th><th class="num">Ср. цена</th><th>Последнее поднятие</th></tr></thead><tbody>
+      ${l.map(x => `<tr class="click" data-seller="${esc(x.account_id)}"><td><b>${esc(x.name || 'без имени')}</b> ${x.is_company ? '<span class="pill">компания</span>' : ''}${x.note ? `<div class="small dim">${esc(x.note)}</div>` : ''}</td><td class="num">${x.best_pos ?? '—'}</td><td class="num">${fmt(x.top10_queries)}</td><td class="num">${fmt(x.active_ads)}</td><td class="num">${fmt(x.new_ads)}</td><td class="num">${fmt(x.bumps)}</td><td class="num">${fmt(x.paid_now)}</td><td class="num">${x.reviews != null ? fmt(x.reviews) + (x.rating ? ` <span class="dim">★${fmt(x.rating)}</span>` : '') : '—'}</td><td class="num">${x.new_reviews ? '+' + fmt(x.new_reviews) : '—'}</td><td class="num">${x.avg_price ? price(x.avg_price) : '—'}</td><td class="dim">${x.last_bump ? ago(x.last_bump) : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Пока пусто — дождись первого сбора</div>';
   };
   render('');
   $('#cf').oninput = e => render(e.target.value.toLowerCase());
@@ -268,16 +269,16 @@ async function pageSettings() {
     <label>Хранить историю, дней</label><div><input type="number" min="7" id="retention_days" value="${esc(s.retention_days)}"><div class="hint">180 ≈ 6 месяцев. Старые записи и логи чистятся каждую ночь в 4:10.</div></div>
     <label>Страниц выдачи на запрос</label><div><input type="number" min="1" max="10" id="max_pages" value="${esc(s.max_pages)}"><div class="hint">На странице 43 объявления. Если твоё дальше — позиция будет «—».</div></div>
     <label>Пауза между запросами, сек</label><div><input type="number" step="0.5" min="1" id="request_delay_sec" value="${esc(s.request_delay_sec)}"></div>
-    <label>Открывать карточки для счётчиков</label><div><select id="fetch_item_pages"><option value="1">Да</option><option value="0">Нет</option></select></div>
+    <label>Открывать карточки объявлений</label><div><select id="fetch_item_pages"><option value="0">Нет</option><option value="1">Да</option></select><div class="hint">Kufar не показывает просмотры чужих объявлений публично, поэтому по умолчанию выключено.</div></div>
     <label>Чьи карточки открывать</label><div class="row"><select id="item_pages_scope" style="width:auto"><option value="top">Мои + топ-N по каждому запросу</option><option value="all">Все найденные</option></select><input type="number" id="item_pages_top_n" value="${esc(s.item_pages_top_n)}" style="width:90px" title="N"></div>
     <label>Сбор на паузе</label><div><select id="paused"><option value="0">Нет, собирать по расписанию</option><option value="1">Да, только вручную</option></select></div>
   </div></div>
   <div class="card" style="margin-bottom:14px"><h2>Мой аккаунт Kufar</h2><div class="form">
     <label>ID моих объявлений</label><div><textarea id="my_ad_ids">${esc(s.my_ad_ids)}</textarea><div class="hint">Через запятую. По ним сервис сам узнаёт твой аккаунт; все объявления этого аккаунта считаются твоими.</div></div>
     <label>ID моих аккаунтов</label><div><input id="my_account_ids" value="${esc(s.my_account_ids)}"><div class="hint">Заполняется автоматически.</div></div>
-    <label>Cookie Kufar</label><div><textarea id="kufar_cookie" placeholder="${s.kufar_cookie_set ? 'сохранено — оставь пустым, чтобы не менять' : 'вставь строку Cookie из браузера, где ты вошёл в Kufar'}"></textarea>
-      <div class="row" style="margin-top:6px">${s.kufar_cookie_set ? '<button class="btn sm" id="clear-cookie">Удалить cookie</button>' : ''}</div>
-      <div class="hint">Нужна для счётчиков твоих объявлений (просмотры, показы телефона, избранное) из личного кабинета. Хранится только в базе на NUC.</div></div>
+    <label>Токен входа Kufar (k_jwt)</label><div><textarea id="kufar_cookie" placeholder="${s.kufar_cookie_set ? 'сохранён — оставь пустым, чтобы не менять' : 'вставь значение cookie k_jwt'}"></textarea>
+      <div class="row" style="margin-top:6px">${s.kufar_cookie_set ? '<button class="btn sm" id="clear-cookie">Удалить токен</button>' : ''}<span class="small ${(s.cabinet_status || '').startsWith('ok') ? 'up' : 'down'}">${esc(s.cabinet_status || '')}</span></div>
+      <div class="hint">Нужен для просмотров, показов телефона и избранного твоих объявлений из кабинета. Как взять: войди на kufar.by в Chrome → F12 → Application → Cookies → https://www.kufar.by → строка <b>k_jwt</b> → скопируй Value. Можно вставить и всю строку Cookie. Хранится только в базе на NUC.</div></div>
     <label>Прокси (необязательно)</label><div><input id="proxy" value="${esc(s.proxy)}" placeholder="http://user:pass@host:port"><div class="hint">Только если Kufar отвечает «Доступ ограничен» с NUC.</div></div>
   </div></div>
   <div class="card" style="margin-bottom:14px"><h2>Уведомления в Telegram</h2><div class="form">

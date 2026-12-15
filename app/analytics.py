@@ -10,13 +10,13 @@ def _since(days: float) -> str:
 
 def _counts(since, until=None):
     until = until or "9999"
-    r = {f"{t}_{m}": 0 for t in ("new", "bump", "gone", "promo", "price", "views", "calls", "fav")
+    r = {f"{t}_{m}": 0 for t in ("new", "bump", "gone", "promo", "price", "views", "calls", "fav", "review")
          for m in ("mine", "comp")}
     for e in rows("""SELECT type, is_mine, COUNT(*) n, COALESCE(SUM(value),0) v FROM events
                      WHERE ts >= ? AND ts < ? GROUP BY type, is_mine""", (since, until)):
         key = f"{e['type']}_{'mine' if e['is_mine'] else 'comp'}"
         if key in r:
-            r[key] = e["v"] if e["type"] in ("views", "calls", "fav") else e["n"]
+            r[key] = e["v"] if e["type"] in ("views", "calls", "fav", "review") else e["n"]
     return r
 
 
@@ -70,7 +70,9 @@ def summary(days: float):
                             FROM ads WHERE is_mine=1 AND active=1"""),
         "pos_now": pos_now, "pos_then": pos_then, "queries": queries_n,
         "series": series, "bump_hours": hours,
-        "has_counters": one("SELECT COUNT(*) n FROM ads WHERE views IS NOT NULL")["n"] > 0,
+        "has_counters": one("SELECT COUNT(*) n FROM ads WHERE views IS NOT NULL AND is_mine=1")["n"] > 0,
+        "cabinet_status": one("SELECT value FROM settings WHERE key='cabinet_status'")["value"],
+        "my_reviews": one("SELECT SUM(reviews) r, MAX(rating) rt FROM sellers WHERE is_mine=1"),
         "last_run": one("SELECT * FROM runs ORDER BY id DESC LIMIT 1"),
         "last_ok_run": one("SELECT * FROM runs WHERE status IN ('ok','partial') ORDER BY id DESC LIMIT 1"),
     }
@@ -116,7 +118,8 @@ def position_series(query_id: int, days: float):
 def competitors(days: float):
     since = _since(days)
     return rows("""
-      SELECT s.account_id, s.name, s.is_company, s.first_seen, s.note,
+      SELECT s.account_id, s.name, s.is_company, s.first_seen, s.note, s.reviews, s.rating,
+        (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.account_id=s.account_id AND e.type='review' AND e.ts>=?) new_reviews,
         (SELECT COUNT(*) FROM ads a WHERE a.account_id=s.account_id AND a.active=1) active_ads,
         (SELECT COUNT(*) FROM events e WHERE e.account_id=s.account_id AND e.type='new' AND e.ts>=?) new_ads,
         (SELECT COUNT(*) FROM events e WHERE e.account_id=s.account_id AND e.type='bump' AND e.ts>=?) bumps,
@@ -133,7 +136,7 @@ def competitors(days: float):
       FROM sellers s WHERE s.is_mine=0
         AND EXISTS (SELECT 1 FROM ads a WHERE a.account_id=s.account_id AND (a.active=1 OR a.last_seen>=?))
       ORDER BY top10_queries DESC, best_pos IS NULL, best_pos, active_ads DESC""",
-                (since, since, since, since, since, since))
+                (since, since, since, since, since, since, since))
 
 
 def seller(account_id: str):
