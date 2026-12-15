@@ -59,7 +59,7 @@ const year = new Date().getFullYear();
   <footer class="site-footer" id="footer">
     <div class="container">
       <img class="logo-foot" src="/brand/horizontal-dark.svg" alt="7level" width="150" height="40" />
-      <p class="colophon">7level, IT-сервис в Минске: компьютеры, сети, кассы, видеонаблюдение, серверы и AI-автоматизация для офисов, магазинов и небольших компаний. {contacts.name}, основатель. {contacts.address}. Объекты на страницах построены из точек прямо в браузере, без фотографий и загрузок. <time datetime={String(year)}>{year}</time>.</p>
+      <p class="colophon">7level, IT-сервис в Минске: компьютеры, сети, кассы, видеонаблюдение, серверы и AI-автоматизация для офисов, магазинов и небольших компаний. {contacts.name}, основатель. {contacts.address}. <time datetime={String(year)}>{year}</time>.</p>
       <nav class="foot-links" aria-label="Разделы и услуги">
         <ul role="list">
           {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}

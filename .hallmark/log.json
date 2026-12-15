@@ -3,6 +3,35 @@
   "mode": "redesign",
   "depth": "full",
   "scope": "site",
+  "shape": "Map / Diagram",
+  "theme": "vantage",
+  "axes": "dark/grotesk-sans/chromatic-lime",
+  "hero": "Ledge",
+  "nav": "banner over a retracting bar",
+  "footer": "colophon block",
+  "imagery": "the product as generated point clouds, no photographs",
+  "photos": [],
+  "entry": "draw a3d805",
+  "fingerprint": "ledge-cloud/layer-switches/index-rows-clouds/rows-band/statement/contact-close",
+  "sections": [
+   "Hero with office cloud",
+   "Audit as layer switches beside the cloud",
+   "Services index with a cloud per row",
+   "Process as ruled rows in a band",
+   "Statement",
+   "Contact close"
+  ],
+  "signature": "every service shown as its own object in live points, the office turning in the hero",
+  "waived": [
+   "44c"
+  ],
+  "prompt": "7level IT service Minsk, redesign in Vantage by request, point-cloud objects per service",
+  "date": "2026-12-15"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "site",
   "shape": "Marquee Hero",
   "theme": "ink",
   "axes": "light/grotesk-sans/chromatic-teal",

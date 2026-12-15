@@ -18,6 +18,8 @@ export type SceneCfg = {
 export type Scene = {
   p: Float32Array; g: Uint8Array; f: Uint8Array; n: number;
   ymin: number; ymax: number; cfg: SceneCfg; dyn?: Dyn;
+  /** a point a callout leader is pinned to, in normalised scene space */
+  anchor?: [number, number, number];
 };
 
 export function rng(seed: number) {
@@ -142,6 +144,7 @@ export class B {
     for (let i = 0; i <= n; i++) { const t = a0 + ((a1 - a0) * i) / n; this.pt(cx + Math.cos(t) * r, y, cz + Math.sin(t) * r); }
   }
 
+  anchorAt?: [number, number, number];
   build(cfg: SceneCfg, dyn?: (scale: number, cx: number, cy: number, cz: number) => Dyn): Scene {
     const n = this.n;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -157,6 +160,7 @@ export class B {
     return {
       p, g: Uint8Array.from(this.gs), f: Uint8Array.from(this.fs), n,
       ymin: (y0 - cy) * k, ymax: (y1 - cy) * k, cfg, dyn: dyn?.(k, cx, cy, cz),
+      anchor: this.anchorAt ? [(this.anchorAt[0] - cx) * k, (this.anchorAt[1] - cy) * k, (this.anchorAt[2] - cz) * k] : undefined,
     };
   }
 }

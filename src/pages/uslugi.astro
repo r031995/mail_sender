@@ -25,7 +25,7 @@ const find = (s: (typeof services)[number]) => [s.title, s.short, s.lead, ...s.i
       <section class="svc" id={s.id} data-find={find(s)} aria-labelledby={`${s.id}-title`}>
         <div class="grid">
           <figure class="frame ticks svc-fig">
-            <Cloud scene={s.scene} max={8000} zoom={1.12} />
+            <Cloud scene={s.scene} max={9000} zoom={1.32} />
             <figcaption><span>{s.object}</span><span>{s.found}</span></figcaption>
           </figure>
           <div class="svc-body">

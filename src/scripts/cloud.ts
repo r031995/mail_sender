@@ -14,7 +14,7 @@ type Inst = {
   idx: Uint32Array; w: number; h: number; dpr: number;
   sx: Float32Array; sy: Float32Array; ss: Float32Array; bk: Uint8Array; order: Uint32Array;
   hidden: boolean[]; tilt: boolean; tx: number; ty: number; ttx: number; tty: number;
-  max: number; zoom: number; seen: boolean;
+  max: number; zoom: number; seen: boolean; co: HTMLElement | null;
 };
 
 const NB = 28;            // steel buckets: paper to the brightest point
@@ -117,12 +117,21 @@ function draw(it: Inst, t: number, still: boolean) {
       b = NB + Math.min(NF - 1, Math.round((0.45 + 0.35 * near + 0.4 * lift) * (NF - 1)));
     } else {
       const hgt = (y - sc.ymin) * invH;
-      let L = Math.min(0.92, (0.44 + 0.44 * hgt) * (0.6 + 0.4 * near) * gain);
+      let L = Math.min(0.92, (0.5 + 0.42 * hgt) * (0.62 + 0.38 * near) * gain);
       L += lift * lift * (1 - L);
       b = Math.min(NB - 1, Math.max(1, Math.round(L * (NB - 1))));
     }
     it.sx[m] = px; it.sy[m] = py; it.ss[m] = Math.max(0.7 * it.dpr, base * (CAM / depth)); it.bk[m] = b;
     counts[b]++; m++;
+  }
+  // the callout follows its anchor point
+  if (it.co && sc.anchor) {
+    const [x, y, z] = sc.anchor;
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const y2 = y * ce - z1 * se, z2 = y * se + z1 * ce;
+    const s = F / (CAM - z2);
+    it.co.style.transform = `translate(${(ox + x1 * s) / it.dpr}px, ${(oy - y2 * s) / it.dpr}px)`;
+    it.co.classList.add('is-placed');
   }
   // counting sort by bucket: one fillStyle per bucket, dim first so bright points sit on top
   const starts = new Uint32Array(NB + NF);
@@ -188,7 +197,7 @@ export function clouds() {
       el, cv, ctx, sc, idx: new Uint32Array(0), w: 0, h: 0, dpr: 1,
       sx: new Float32Array(0), sy: new Float32Array(0), ss: new Float32Array(0), bk: new Uint8Array(0), order: new Uint32Array(0),
       hidden: new Array(8).fill(false), tilt: el.hasAttribute('data-cloud-tilt'), tx: 0, ty: 0, ttx: 0, tty: 0,
-      max: Number(el.dataset.cloudMax) || 6000, zoom: Number(el.dataset.cloudZoom) || 1, seen: false,
+      max: Number(el.dataset.cloudMax) || 6000, zoom: Number(el.dataset.cloudZoom) || 1, seen: false, co: el.querySelector<HTMLElement>('[data-cloud-callout]'),
     };
     insts.push(it);
     el.classList.add('is-live');

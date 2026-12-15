@@ -1,7 +1,8 @@
 ---
 // A point-cloud canvas. The engine (src/scripts/cloud.ts) fills it; with scripting off it stays an empty frame
-// and the caption beside it still says what it shows.
+// and the caption beside it still says what it shows. A callout (slot) is pinned to the scene's anchor point.
 interface Props { scene: string; id?: string; class?: string; tilt?: boolean; max?: number; zoom?: number }
 const { scene, id, class: cls = '', tilt = false, max, zoom } = Astro.props;
+const hasCallout = Astro.slots.has('default');
 ---
-<div class:list={['cloud', cls]} id={id} data-cloud={scene} data-cloud-tilt={tilt ? '' : undefined} data-cloud-max={max} data-cloud-zoom={zoom}><canvas aria-hidden="true"></canvas></div>
+<div class:list={['cloud', cls]} id={id} data-cloud={scene} data-cloud-tilt={tilt ? '' : undefined} data-cloud-max={max} data-cloud-zoom={zoom}><canvas aria-hidden="true"></canvas>{hasCallout && <span class="callout" data-cloud-callout><span class="callout-label"><slot /></span></span>}</div>

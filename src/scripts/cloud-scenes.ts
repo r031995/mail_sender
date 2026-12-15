@@ -4,9 +4,11 @@
 import { B, type Scene } from './cloud-build';
 
 /** The office, oblique from above: desks, the rack, the MFU, the till, cameras, the NAS. */
-function office(found: number[] = [4, 5]): Scene {
+function office(found: number[] = [4, 5], lone = false): Scene {
+  // lone: one lime zone only (the first camera's view), with a callout pinned to it, for the heroes
   const b = new B(7);
-  const F = (g: number) => b.as(g, found.includes(g) ? 1 : 0);
+  let camNo = 0;
+  const F = (g: number) => b.as(g, found.includes(g) && (!lone || (g === 4 && camNo === 0)) ? 1 : 0);
   const W = 160, D = 100, H = 30;
   // floor as a scanned grid, walls on two sides with windows
   F(0); b.grid([0, 0, 0], [W, 0, 0], [0, 0, D], 150, 94, 0.5);
@@ -58,6 +60,8 @@ function office(found: number[] = [4, 5]): Scene {
     b.as(4, 0);
     for (const [cx, cz] of corners) b.seg(x, y, z, cx, 0.3, cz, 1.8, 0.15);
     F(4); b.grid([tx - 14, 0.35, tz - 10], [28, 0, 0], [0, 0, 20], 30, 22, 0.6);
+    if (camNo === 0) b.anchorAt = [tx, 0.4, tz];
+    camNo++;
   };
   cam(3, 27, 3, 40, 50); cam(157, 27, 3, 128, 30);
   return b.build({ elev: 0.62, spin: 120, yaw0: -0.55, sweep: 'x', zoom: 1.04, fitH: 2.2, size: 1.7 });
@@ -308,8 +312,9 @@ function plan(): Scene {
 
 export const scenes: Record<string, () => Scene> = {
   office: () => office(),
+  'office-hero': () => office([4], true),
   // the same office for /biznes, seen from the other corner and a little lower
-  'office-b': () => { const s = office(); s.cfg = { ...s.cfg, yaw0: 0.75, elev: 0.5, zoom: 1.05, fitH: 1.3 }; return s; },
+  'office-b': () => { const s = office([4], true); s.cfg = { ...s.cfg, yaw0: 0.75, elev: 0.5, zoom: 1.05, fitH: 1.3 }; return s; },
   pc, net, pos, cctv, server, ai,
   plan,
 };
