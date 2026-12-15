@@ -1,106 +1,79 @@
 ---
 import Base from '../layouts/Base.astro';
-import Scene from '../components/Scene.astro';
-import Glyph from '../components/Glyph.astro';
-import { services, stack, contacts } from '../data';
+import Photo from '../components/Photo.astro';
+import ContactClose from '../components/ContactClose.astro';
+import { services, contacts } from '../data';
+import { photos } from '../photos';
 const steps = [
-  ['01', 'Диагностика', 'Уточняю симптомы, проверяю устройство или систему и объясняю, что нашёл.'],
-  ['02', 'Согласование', 'Предлагаю варианты, материалы, стоимость и срок. Работаю только после вашего «да».'],
-  ['03', 'Работа', 'Делаю аккуратно и по делу. Фиксирую, что заменено и настроено.'],
-  ['04', 'Проверка', 'Повторяю тесты, показываю результат и рассказываю, как не допустить проблему снова.'],
+  ['Диагностика', 'Уточняю симптомы, проверяю устройство или систему и объясняю, что нашёл.'],
+  ['Согласование', 'Предлагаю варианты, материалы, стоимость и срок. Работаю только после вашего «да».'],
+  ['Работа', 'Делаю аккуратно и по делу. Фиксирую, что заменено и настроено.'],
+  ['Проверка', 'Повторяю тесты, показываю результат и рассказываю, как не допустить проблему снова.'],
 ];
+// A sample report: the states are an example, each office gets its own.
+const audit = [
+  ['Компьютеры и ноутбуки', 'Температуры, диски, обновления', 'in', 'в порядке'],
+  ['Сеть и Wi-Fi', 'Покрытие и обрывы связи', 'out', 'можно отложить'],
+  ['Принтеры и кассы', 'Чековые принтеры, сканеры, МФУ', 'in', 'в порядке'],
+  ['Видеонаблюдение', 'Запись, архив, телефон', 'on', 'критично'],
+  ['Резервные копии', 'Копии и их восстановление', 'on', 'критично'],
+  ['Программы и 1С', 'Лицензии, обновления, пароли', 'in', 'в порядке'],
+];
+const arrow = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 ---
-<Base title="7level — IT-сервис в Минске: ремонт, сети, серверы, AI" description="Ремонт и обслуживание компьютеров, сети и Wi-Fi, кассы, видеонаблюдение, серверы Proxmox и AI-автоматизация. Опыт руководства командой из 12 инженеров и 28 организаций на обслуживании." page="home">
-  <div class="hero-glow">
-    <div class="wrap hero">
-      <div class="enter">
-        <div class="label">IT-сервис · Минск</div>
-        <h1>Техника и IT, которые просто работают</h1>
-        <p class="lead">Ремонт и обслуживание компьютеров, сети, кассы, видеонаблюдение, серверы и AI-автоматизация. Для дома и для бизнеса. Стоимость согласую до начала работ.</p>
+<Base title="7level: IT-сервис в Минске, ремонт, сети, видеонаблюдение, AI" description="Ремонт и обслуживание компьютеров, сети и Wi-Fi, кассы, видеонаблюдение, серверы Proxmox и AI-автоматизация. Опыт руководства командой из 12 инженеров и 28 организаций на обслуживании." page="home" credits={[photos.switches]}>
+  <section class="container hero hero--ledge" aria-labelledby="hero-title">
+    <h1 class="poster" id="hero-title">Техника и IT, которые просто работают</h1>
+    <div class="hero-foot">
+      <div class="hero-text">
+        <p class="lead">Ремонт техники, сети, видеонаблюдение и AI‑агенты для бизнеса в Минске.</p>
         <div class="actions">
-          <a class="btn primary" href="/kontakty/">Обсудить задачу <span class="arr">↗</span></a>
-          <a class="btn" href="/uslugi/">Все услуги <span class="arr down">↓</span></a>
+          <a class="btn" href={contacts.tgHref} target="_blank" rel="noopener">Заказать бесплатную оценку</a>
+          <a class="btn btn--quiet" href={contacts.phoneHref}>{contacts.phone}</a>
         </div>
-        <div class="meta"><span>Фото и тесты до/после</span><span>Выезд по Минску</span><span>Удалённая поддержка</span></div>
       </div>
-      <Scene name="hero" label="Схема рабочей станции в разрезе: вращаются вентиляторы, воздушный поток идёт через корпус, справа панель стресс-теста" enter />
-    </div>
-  </div>
-
-  <section class="wrap" style="padding-top:0">
-    <div class="stats" data-stagger>
-      <div class="stat"><b data-count="12">12</b><span>инженеров в команде, которой руководил</span></div>
-      <div class="stat"><b data-count="28">28</b><span>организаций на обслуживании</span></div>
-      <div class="stat"><b data-count="350" data-prefix="~">~350</b><span>пользователей на поддержке</span></div>
-      <div class="stat"><b data-count="10" data-suffix="+">10+</b><span>лет в IT-инфраструктуре</span></div>
+      <figure class="register" id="ocenka">
+        <figcaption>Бесплатная оценка офиса: около часа, без оплаты и обязательств. Отчёт выглядит так (состояние для примера).</figcaption>
+        <ul class="ruled" role="list">
+          {audit.map(([name, what, state, label]) => (
+            <li><b>{name}</b><span>{what}</span><span class={`tag tag--${state}`}>{label}</span></li>
+          ))}
+        </ul>
+      </figure>
     </div>
   </section>
 
-  <section class="wrap" id="services" style="padding-top:0">
-    <div class="section-head reveal">
-      <h2>Что я делаю</h2>
-      <p>От замены термопасты до серверной на Proxmox и голосового AI-ассистента. Одна точка входа для всей техники.</p>
+  <section class="container section showcase" aria-label="Сеть офиса">
+    <Photo photo={photos.switches} ratio="21 / 9" />
+    <p class="caption">Компьютеры, сеть, принтеры, кассы и камеры офиса на одном обслуживании.</p>
+  </section>
+
+  <section class="container section section--flush-top" id="services" aria-labelledby="services-title">
+    <div class="head-split">
+      <h2 id="services-title">Что можно мне поручить</h2>
+      <p class="lead">От замены термопасты до серверной на Proxmox и голосового AI-ассистента. Одна точка входа для всей техники.</p>
     </div>
-    <div class="cards" data-stagger>
-      {services.map((s, i) => (
-        <a class="card" href={`/uslugi/#${s.id}`}>
-          <span class="num">0{i + 1}</span><span class="go" aria-hidden="true">↗</span>
-          <Glyph name={s.id} />
-          <h3>{s.title}</h3>
-          <p>{s.short}</p>
-        </a>
+    <ul class="ruled index" role="list">
+      {services.map((s) => (
+        <li><a href={`/uslugi/#${s.id}`}><h3>{s.title}</h3><p>{s.short}</p><Fragment set:html={arrow} /></a></li>
       ))}
-      <a class="card" href="/opyt/">
-        <span class="num">08</span><span class="go" aria-hidden="true">↗</span>
-        <Glyph name="levels" />
-        <h3>Опыт и проекты</h3><p>7level, Эрком Групп, ИИЦ, МГСУ — что строил и запускал.</p>
-      </a>
-    </div>
+    </ul>
   </section>
 
-  <div class="marquee" aria-label="Технологии, с которыми работаю">
-    <div class="marquee-track">
-      {[...stack, ...stack].map(([k, v], i) => <span aria-hidden={i >= stack.length ? 'true' : undefined}><b>{k}</b>{v}</span>)}
+  <section class="container section--l" id="process" aria-labelledby="process-title">
+    <div class="head">
+      <h2 id="process-title">Прозрачно на каждом шаге</h2>
+      <p class="lead">Вы всегда знаете, что происходит с техникой и за что платите. Никаких «заодно поменяли» без согласования.</p>
     </div>
-  </div>
-
-  <section class="wrap" id="process">
-    <div class="split">
-      <div>
-        <div class="label reveal">Как я работаю</div>
-        <h2 class="reveal">Прозрачно на каждом шаге</h2>
-        <p class="reveal">Вы всегда знаете, что происходит с техникой и за что вы платите. Никаких «заодно поменяли» без согласования.</p>
-      </div>
-      <Scene name="levels" label="Семь изометрических уровней, сигнал поднимается от железа до AI" />
-    </div>
-    <div class="steps" data-stagger style="margin-top:48px">
-      {steps.map(([n, h, p]) => <article><b>{n}</b><h3>{h}</h3><p>{p}</p></article>)}
-    </div>
+    <ol class="steps">
+      {steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}
+    </ol>
   </section>
 
-  <section class="band">
-    <div class="wrap split flip">
-      <div>
-        <div class="label reveal">Для бизнеса</div>
-        <h2 class="reveal">IT-отдел по подписке</h2>
-        <p class="reveal">Компьютеры, сеть, принтеры, кассы и камеры офиса на одном обслуживании. Начинаем с оценки состояния систем — за мой счёт.</p>
-        <div class="actions reveal"><a class="btn primary" href="/biznes/">Как это работает <span class="arr">↗</span></a></div>
-      </div>
-      <Scene name="office" label="План офиса: линия проверки проходит по рабочим местам, справа отмечаются пункты планового обхода" />
-    </div>
+  <section class="container section" aria-label="Опыт">
+    <p class="statement">Больше десяти лет в IT. Руководил командой из 12 инженеров: 28 организаций и около 350 пользователей на поддержке.</p>
+    <p class="statement-foot"><a class="link" href="/opyt/">Где работал и что запускал</a></p>
   </section>
 
-  <section class="wrap">
-    <div class="cta split">
-      <div>
-        <h2 class="reveal">Расскажите, что случилось</h2>
-        <p class="reveal">Опишите проблему в Telegram или позвоните. Отвечу, что можно сделать, сколько это стоит и сколько займёт времени.</p>
-        <div class="actions reveal">
-          <a class="btn primary" href={contacts.tgHref} target="_blank" rel="noopener">Telegram {contacts.tg} <span class="arr">↗</span></a>
-          <a class="btn" href={contacts.phoneHref}>{contacts.phone}</a>
-        </div>
-      </div>
-      <Scene name="contact" label="Сообщение уходит из мастерской на телефон, приходит ответ" />
-    </div>
-  </section>
+  <ContactClose />
 </Base>

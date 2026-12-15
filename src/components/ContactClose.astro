@@ -1,0 +1,21 @@
+---
+import { contacts } from '../data';
+interface Props { title?: string; lead?: string }
+const {
+  title = 'Расскажите, что случилось',
+  lead = 'Опишите проблему в Telegram или позвоните. Отвечу, что можно сделать, сколько это стоит и сколько займёт времени.',
+} = Astro.props;
+---
+<section class="close" aria-labelledby="close-title">
+  <div class="container">
+    <div class="head-split">
+      <h2 id="close-title">{title}</h2>
+      <p class="lead">{lead}</p>
+    </div>
+    <ul class="channels" role="list">
+      <li><a href={contacts.tgHref} target="_blank" rel="noopener"><small>Telegram</small><span>{contacts.tg}</span></a></li>
+      <li><a href={contacts.phoneHref}><small>Телефон</small><span class="num">{contacts.phone}</span></a></li>
+      <li><div><small>Адрес</small><span>{contacts.address}</span></div></li>
+    </ul>
+  </div>
+</section>

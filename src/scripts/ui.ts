@@ -1,52 +1,35 @@
-// Page behaviours: menu, header state, reveal on scroll, counters, sub-nav spy, card spotlight.
+// Page behaviours: the menu on small screens and the service finder on /uslugi/. Nothing moves but state.
 export function ui() {
-  const $ = (s: string) => document.querySelector<HTMLElement>(s);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const menu = document.getElementById('menu'), nav = document.getElementById('nav');
+  menu?.addEventListener('click', () => {
+    const open = nav!.classList.toggle('open');
+    menu.setAttribute('aria-expanded', String(open));
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav?.classList.contains('open')) { nav.classList.remove('open'); menu?.setAttribute('aria-expanded', 'false'); menu?.focus(); }
+  });
 
-  const menu = $('#menu'), nav = $('#nav');
-  menu?.addEventListener('click', () => menu.setAttribute('aria-expanded', String(nav!.classList.toggle('open'))));
-
-  const hdr = $('#hdr');
-  const onScroll = () => hdr?.classList.toggle('scrolled', scrollY > 8);
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-  const io = new IntersectionObserver((es) => es.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll<HTMLElement>('[data-stagger]').forEach((g) =>
-    Array.from(g.children).forEach((c, i) => { c.classList.add('reveal'); (c as HTMLElement).style.setProperty('--d', `${Math.min(i, 8) * 50}ms`); }));
-  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-
-  const cio = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    cio.unobserve(e.target);
-    const el = e.target as HTMLElement, to = Number(el.dataset.count), pre = el.dataset.prefix || '', suf = el.dataset.suffix || '';
-    if (reduce) { el.textContent = pre + to + suf; return; }
-    const t0 = performance.now(), dur = 1200;
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / dur), v = 1 - Math.pow(1 - k, 4);
-      el.textContent = pre + Math.round(to * v) + suf;
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }), { threshold: 0.6 });
-  document.querySelectorAll('[data-count]').forEach((el) => cio.observe(el));
-
-  // cursor-following light inside service cards
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll<HTMLElement>('.card').forEach((card) => card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`); card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    }));
-  }
-
-  const links = document.querySelectorAll<HTMLAnchorElement>('.subnav a');
-  if (links.length) {
-    const sio = new IntersectionObserver((es) => es.forEach((e) => {
-      if (!e.isIntersecting) return;
-      links.forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id));
-      document.querySelector<HTMLElement>('.subnav a.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }), { rootMargin: '-45% 0px -50% 0px' });
-    document.querySelectorAll('.svc').forEach((s) => sio.observe(s));
-  }
+  // Service finder: narrows the service sections as you type; ?q= from the nav search pre-fills it.
+  const field = document.getElementById('q') as HTMLInputElement | null;
+  if (!field) return;
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-find]'));
+  const jumps = Array.from(document.querySelectorAll<HTMLAnchorElement>('.jumps a'));
+  const empty = document.getElementById('find-empty'), status = document.getElementById('find-status');
+  const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е');
+  const apply = () => {
+    const words = norm(field.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    items.forEach((el) => {
+      const hay = norm(el.dataset.find || '');
+      const hit = words.every((w) => hay.includes(w.slice(0, Math.max(3, w.length - 2))));
+      el.hidden = !hit; if (hit) shown++;
+      jumps.find((a) => a.hash === '#' + el.id)?.toggleAttribute('hidden', !hit);
+    });
+    if (empty) empty.hidden = shown > 0;
+    if (status) status.textContent = words.length ? `Найдено направлений: ${shown}` : '';
+  };
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) { field.value = q; apply(); }
+  field.addEventListener('input', apply);
+  field.form?.addEventListener('submit', (e) => { e.preventDefault(); apply(); items.find((el) => !el.hidden)?.scrollIntoView(); });
 }

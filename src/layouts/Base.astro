@@ -1,15 +1,17 @@
 ---
 import '../styles/global.css';
 import { contacts, services } from '../data';
-interface Props { title: string; description: string; page: string }
-const { title, description, page } = Astro.props;
+import type { Photo } from '../photos';
+interface Props { title: string; description: string; page: string; credits?: Photo[] }
+const { title, description, page, credits = [] } = Astro.props;
 const nav = [
   { href: '/uslugi/', label: 'Услуги', id: 'uslugi' },
   { href: '/biznes/', label: 'Для бизнеса', id: 'biznes' },
   { href: '/opyt/', label: 'Опыт', id: 'opyt' },
   { href: '/kontakty/', label: 'Контакты', id: 'kontakty' },
 ];
-const full = page === 'home' ? title : `${title} — 7level`;
+const full = page === 'home' ? title : `${title}, 7level`;
+const year = new Date().getFullYear();
 ---
 <!doctype html>
 <html lang="ru">
@@ -18,60 +20,73 @@ const full = page === 'home' ? title : `${title} — 7level`;
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{full}</title>
   <meta name="description" content={description} />
-  <meta name="theme-color" content="#07090C" />
+  <meta name="theme-color" content="#FDFDFC" />
   <link rel="icon" href="/brand/favicon.ico" sizes="any" />
-  <link rel="icon" href="/brand/icon-dark.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/icon-color.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/brand/icon-180.png" />
   <meta property="og:title" content={full} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content="/brand/og.png" />
   <meta property="og:locale" content="ru_RU" />
   <script is:inline>document.documentElement.classList.add('js');</script>
+  <style is:global>
+    html { overflow-x: clip; }
+    body { overflow-x: clip; }
+  </style>
 </head>
 <body>
-  <header class="site-header" id="hdr">
-    <div class="wrap">
-      <a class="logo" href="/" aria-label="7level — на главную"><img src="/brand/horizontal-dark.svg" alt="7level" width="132" height="35" /></a>
-      <nav class="nav" id="nav" aria-label="Основное меню">
-        {nav.map((n) => <a href={n.href} aria-current={page === n.id ? 'page' : undefined}>{n.label}</a>)}
-      </nav>
-      <div class="header-actions">
-        <a class="btn sm" href={contacts.phoneHref}>{contacts.phone}</a>
-        <a class="btn sm primary" href={contacts.tgHref} target="_blank" rel="noopener">Написать</a>
-        <button class="icon-btn" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Меню">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
-        </button>
+  <a class="skip" href="#top">К содержанию</a>
+  <header class="site-nav" id="hdr">
+    <div class="container">
+      <a class="logo" href="/" aria-label="7level, на главную"><img src="/brand/horizontal-color.svg" alt="7level" width="120" height="32" /></a>
+      <div class="nav-panel" id="nav">
+        <form class="find" action="/uslugi/" method="get" role="search">
+          <label class="visually-hidden" for="q-nav">Найти услугу</label>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q-nav" name="q" type="search" autocomplete="off" placeholder="Что случилось? Например, принтер" />
+        </form>
+        <nav class="nav-links" aria-label="Основное меню">
+          {nav.map((n) => <a href={n.href} aria-current={page === n.id ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
       </div>
+      <a class="btn btn--quiet nav-cta" href={contacts.tgHref} target="_blank" rel="noopener">Написать</a>
+      <button class="menu-btn" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Меню">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg>
+      </button>
     </div>
   </header>
   <main id="top"><slot /></main>
-  <footer class="site-footer">
-    <div class="wrap">
-      <div>
-        <img src="/brand/horizontal-dark.svg" alt="7level" width="120" height="32" style="image-rendering:pixelated;margin-bottom:18px" />
-        <p>IT-сервис в Минске: компьютеры, сети, кассы, видеонаблюдение, серверы и AI-автоматизация. Для дома и для бизнеса.</p>
+  <footer class="site-footer" id="footer">
+    <div class="container">
+      <div class="letter">
+        <img class="logo-foot" src="/brand/horizontal-color.svg" alt="7level" width="150" height="40" />
+        <p class="letter-body">IT-сервис в Минске: компьютеры, сети, кассы, видеонаблюдение, серверы и AI-автоматизация. Для офисов, магазинов и небольших компаний.</p>
+        <p class="sign">{contacts.name}, основатель 7level<br /><span>{contacts.address}, <time datetime={String(year)}>{year}</time></span></p>
       </div>
-      <div>
-        <h4>Услуги</h4>
-        <ul>{services.map((s) => <li><a href={`/uslugi/#${s.id}`}>{s.title}</a></li>)}</ul>
-      </div>
-      <div>
-        <h4>Связь</h4>
-        <ul>
-          <li><a href={contacts.phoneHref}>{contacts.phone}</a></li>
-          <li><a href={contacts.tgHref} target="_blank" rel="noopener">Telegram {contacts.tg}</a></li>
-          <li>{contacts.address}</li>
+      <nav class="foot-links" aria-label="Разделы и услуги">
+        <ul role="list">
+          {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
           <li><a href={contacts.github} target="_blank" rel="noopener">GitHub</a></li>
         </ul>
+        <ul role="list">{services.map((s) => <li><a href={`/uslugi/#${s.id}`}>{s.title}</a></li>)}</ul>
+        <ul role="list">
+          <li><a href={contacts.phoneHref}>{contacts.phone}</a></li>
+          <li><a href={contacts.tgHref} target="_blank" rel="noopener">Telegram {contacts.tg}</a></li>
+        </ul>
+      </nav>
+      <div class="foot-legal">
+        {credits.length > 0 && (
+          <p data-credits>Фотографии: {credits.map((c, i) => <>{i > 0 && ', '}<a href={c.page} target="_blank" rel="noopener">{c.author}</a> ({c.license}, Wikimedia Commons)</>)}</p>
+        )}
+        <a href="#top">Наверх</a>
       </div>
-      <div class="legal"><span>7level · Минск · {new Date().getFullYear()}</span><a href="#top">Наверх ↑</a></div>
     </div>
   </footer>
   <script>
-    import { mount } from '../scripts/engine';
-    import { scenes } from '../scripts/scenes';
     import { ui } from '../scripts/ui';
-    ui(); mount(scenes);
+    ui();
   </script>
+  <script is:inline>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
 </body>
 </html>
