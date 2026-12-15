@@ -41,6 +41,8 @@ app = FastAPI(title="Kufar-радар")
 
 
 def _scheduled():
+    if os.environ.get("DISABLE_SCHEDULER") == "1":
+        return
     if db.get_settings().get("paused") == "1":
         log.info("paused, skipping run")
         return
