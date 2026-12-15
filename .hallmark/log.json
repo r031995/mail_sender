@@ -1,0 +1,59 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "cobalt",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "none (app); overview field band",
+  "nav": "kept sidebar on paper-2 behind a hairline; scrolling strip under 60rem",
+  "footer": "none (app)",
+  "imagery": "none; generated ASCII field from the period traffic",
+  "photos": [],
+  "entry": "field then standings",
+  "fingerprint": "ascii field of bumps/new ads with my views as the cobalt trace, cut-corner hairline panels, keycaps, mono figures, log on graphite",
+  "sections": [
+   "field",
+   "standings",
+   "my stats",
+   "competitor stats",
+   "charts",
+   "hours + events"
+  ],
+  "signature": "the overview field: competitor bumps as glyph mass, new ads as crests, my views as the one cobalt trace",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "redesign the kufar-radar dashboard in theme Cobalt (by request), light + graphite dark",
+  "date": "2026-12-16"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "coral",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "none (app)",
+  "nav": "kept sidebar, soft panel; scrolling strip under 60rem",
+  "footer": "none (app)",
+  "imagery": "none",
+  "photos": [],
+  "entry": "standings first",
+  "fingerprint": "standings-first overview, stat rows on wells, coral mine vs warm-grey competitors",
+  "sections": [
+   "standings",
+   "my stats",
+   "competitor stats",
+   "charts",
+   "hours + events"
+  ],
+  "signature": "the standings: each query top five with my place pressed in coral",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "private analytics dashboard: my classified ads search positions against competitors",
+  "date": "2026-12-15"
+ }
+]
