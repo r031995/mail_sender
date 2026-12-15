@@ -1,0 +1,194 @@
+"""SQLite storage. One file in DATA_DIR, WAL mode, safe for one writer + web readers."""
+import json
+import os
+import sqlite3
+import threading
+from contextlib import contextmanager
+
+DATA_DIR = os.environ.get("DATA_DIR", "/data")
+DB_PATH = os.path.join(DATA_DIR, "kufar.db")
+_lock = threading.Lock()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+
+CREATE TABLE IF NOT EXISTS queries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  url TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  status TEXT NOT NULL DEFAULT 'running',   -- running / ok / partial / error
+  ads_seen INTEGER DEFAULT 0,
+  new_ads INTEGER DEFAULT 0,
+  message TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sellers (
+  account_id TEXT PRIMARY KEY,
+  name TEXT,
+  is_company INTEGER DEFAULT 0,
+  is_mine INTEGER DEFAULT 0,
+  first_seen TEXT,
+  last_seen TEXT,
+  note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS ads (
+  ad_id INTEGER PRIMARY KEY,
+  account_id TEXT,
+  subject TEXT,
+  link TEXT,
+  image TEXT,
+  price_byn REAL,
+  list_time TEXT,
+  paid TEXT,
+  is_mine INTEGER DEFAULT 0,
+  active INTEGER DEFAULT 1,
+  first_seen TEXT,
+  last_seen TEXT,
+  closed_at TEXT,
+  views INTEGER,
+  phone_views INTEGER,
+  favorites INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_ads_account ON ads(account_id);
+
+-- one row per ad per run (state at that moment)
+CREATE TABLE IF NOT EXISTS snapshots (
+  run_id INTEGER, ad_id INTEGER, ts TEXT,
+  price_byn REAL, list_time TEXT, paid TEXT,
+  views INTEGER, phone_views INTEGER, favorites INTEGER,
+  PRIMARY KEY (run_id, ad_id)
+);
+CREATE INDEX IF NOT EXISTS ix_snap_ad_ts ON snapshots(ad_id, ts);
+CREATE INDEX IF NOT EXISTS ix_snap_ts ON snapshots(ts);
+
+CREATE TABLE IF NOT EXISTS positions (
+  run_id INTEGER, query_id INTEGER, ad_id INTEGER, ts TEXT,
+  position INTEGER, page INTEGER, paid TEXT,
+  PRIMARY KEY (run_id, query_id, ad_id)
+);
+CREATE INDEX IF NOT EXISTS ix_pos_q_ts ON positions(query_id, ts);
+CREATE INDEX IF NOT EXISTS ix_pos_ad ON positions(ad_id, ts);
+
+CREATE TABLE IF NOT EXISTS query_totals (
+  run_id INTEGER, query_id INTEGER, ts TEXT, total INTEGER,
+  median_price REAL, paid_count INTEGER,
+  PRIMARY KEY (run_id, query_id)
+);
+
+-- new / bump / price / promo / closed / reopened / views / calls
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL, type TEXT NOT NULL, ad_id INTEGER, account_id TEXT,
+  is_mine INTEGER DEFAULT 0, value REAL, details TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_events_ts ON events(ts);
+CREATE INDEX IF NOT EXISTS ix_events_type ON events(type, ts);
+"""
+
+DEFAULT_SETTINGS = {
+    "interval_minutes": "120",
+    "retention_days": "180",
+    "max_pages": "3",
+    "fetch_item_pages": "1",       # open each tracked ad page for views (best effort)
+    "item_pages_scope": "top",     # top = mine + top-N competitors per query, all = every ad
+    "item_pages_top_n": "15",
+    "my_account_ids": "",
+    "my_ad_ids": "1098528491,1099501399,1099505230,1099505124,1098331905",
+    "kufar_cookie": "",
+    "telegram_token": "",
+    "telegram_chat_id": "",
+    "notify_new_competitor_top": "5",
+    "notify_my_drop_below": "10",
+    "request_delay_sec": "2.5",
+    "proxy": "",
+    "paused": "0",
+}
+
+DEFAULT_QUERIES = [
+    ("ремонт компьютеров", "https://www.kufar.by/l/r~minsk/uslugi?query=ремонт компьютеров"),
+    ("ремонт ноутбуков", "https://www.kufar.by/l/r~minsk/uslugi?query=ремонт ноутбуков"),
+    ("настройка роутера", "https://www.kufar.by/l/r~minsk/uslugi?query=настройка роутера"),
+    ("настройка wifi", "https://www.kufar.by/l/r~minsk/uslugi?query=настройка wifi"),
+    ("установка windows", "https://www.kufar.by/l/r~minsk/uslugi?query=установка windows"),
+    ("переустановка windows", "https://www.kufar.by/l/r~minsk/uslugi?query=переустановка windows"),
+    ("чистка ноутбука", "https://www.kufar.by/l/r~minsk/uslugi?query=чистка ноутбука"),
+    ("чистка компьютера", "https://www.kufar.by/l/r~minsk/uslugi?query=чистка компьютера"),
+    ("сборка компьютера", "https://www.kufar.by/l/r~minsk/uslugi?query=сборка компьютера"),
+    ("сборка пк", "https://www.kufar.by/l/r~minsk/uslugi?query=сборка пк"),
+    ("компьютерный мастер", "https://www.kufar.by/l/r~minsk/uslugi?query=компьютерный мастер"),
+    ("системный администратор", "https://www.kufar.by/l/r~minsk/uslugi?query=системный администратор"),
+]
+
+
+def connect() -> sqlite3.Connection:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    con = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA foreign_keys=ON")
+    return con
+
+
+@contextmanager
+def tx():
+    with _lock:
+        con = connect()
+        try:
+            yield con
+            con.commit()
+        finally:
+            con.close()
+
+
+def ro():
+    return connect()
+
+
+def init():
+    with tx() as con:
+        con.executescript(SCHEMA)
+        for k, v in DEFAULT_SETTINGS.items():
+            con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
+        if con.execute("SELECT COUNT(*) FROM queries").fetchone()[0] == 0:
+            con.executemany("INSERT INTO queries(name, url) VALUES (?, ?)", DEFAULT_QUERIES)
+
+
+def get_settings() -> dict:
+    con = ro()
+    try:
+        return {r["key"]: r["value"] for r in con.execute("SELECT key, value FROM settings")}
+    finally:
+        con.close()
+
+
+def set_settings(values: dict):
+    with tx() as con:
+        for k, v in values.items():
+            if k in DEFAULT_SETTINGS:
+                con.execute("INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)", (k, str(v)))
+
+
+def rows(sql, args=()):
+    con = ro()
+    try:
+        return [dict(r) for r in con.execute(sql, args)]
+    finally:
+        con.close()
+
+
+def one(sql, args=()):
+    r = rows(sql, args)
+    return r[0] if r else None
+
+
+def dumps(o):
+    return json.dumps(o, ensure_ascii=False, separators=(",", ":"))

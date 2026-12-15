@@ -1,0 +1,353 @@
+/* Kufar-радар UI — vanilla JS, hash routing, Chart.js */
+const $ = (s, el = document) => el.querySelector(s);
+const view = $('#view');
+const api = async (path, opts = {}) => {
+  const r = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json' }, ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  const ct = r.headers.get('content-type') || '';
+  return ct.includes('json') ? r.json() : r.text();
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => n == null || n === '' ? '—' : Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+const price = p => p == null ? 'дог.' : fmt(p) + ' р.';
+const dt = s => { if (!s) return '—'; const d = new Date(s.replace(' ', 'T')); return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+const ago = s => { if (!s) return '—'; const m = (Date.now() - new Date(s.replace(' ', 'T'))) / 60000;
+  if (m < 60) return Math.max(1, Math.round(m)) + ' мин назад'; if (m < 1440) return Math.round(m / 60) + ' ч назад'; return Math.round(m / 1440) + ' дн назад'; };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3000); };
+const state = { days: +(localStorage.getItem('days') || 7) };
+const charts = [];
+const killCharts = () => { while (charts.length) charts.pop().destroy(); };
+
+const EV = { new: ['Новое', 'new'], bump: ['Поднято', ''], price: ['Цена', ''], promo: ['Платное', 'paid'], gone: ['Ушло', 'gone'],
+  reopened: ['Вернулось', 'new'], views: ['Просмотры', ''], calls: ['Телефон', 'mine'], fav: ['Избранное', ''] };
+const PAID = { highlight: 'выделение', polepos: 'VIP/вверху', ribbons: 'лента', halva: 'халва' };
+const paidLabel = p => (p || '').split(',').filter(Boolean).map(x => PAID[x] || x).join(', ');
+
+function periodSeg(onChange) {
+  const opts = [[1, '24 ч'], [7, '7 дн'], [30, '30 дн'], [90, '90 дн'], [180, '180 дн']];
+  const el = document.createElement('div'); el.className = 'seg';
+  el.innerHTML = opts.map(([d, l]) => `<button data-d="${d}" class="${d === state.days ? 'on' : ''}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; state.days = +b.dataset.d; localStorage.setItem('days', state.days); onChange(); };
+  return el;
+}
+
+function delta(cur, prev, inverse = false) {
+  if (prev == null || cur == null) return '';
+  const d = cur - prev; if (!d) return `<span class="dim">как в прошлом периоде</span>`;
+  const good = inverse ? d < 0 : d > 0;
+  return `<span class="${good ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))}</span> <span class="dim">к прошлому периоду</span>`;
+}
+const kpi = (label, val, sub, color) => `<div class="card kpi"><div class="label">${color ? `<i style="background:var(${color})"></i>` : ''}${label}</div><div class="val">${val}</div><div class="sub">${sub || '&nbsp;'}</div></div>`;
+
+function baseChartOpts(extra = {}) {
+  const grid = css('--line'), tick = css('--text-3');
+  return { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: css('--surface'), titleColor: css('--text'), bodyColor: css('--text'), borderColor: grid, borderWidth: 1, padding: 8 } },
+    scales: { x: { grid: { display: false }, ticks: { color: tick, maxRotation: 0, autoSkipPadding: 12 }, border: { color: grid } },
+      y: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick, precision: 0 }, border: { display: false } } }, ...extra };
+}
+const barDs = (label, data, color) => ({ label, data, backgroundColor: css(color), borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22, categoryPercentage: .7, barPercentage: .9 });
+const bucketLabel = (b, bucket) => bucket === 'hour' ? b.slice(11, 16) : b.slice(8, 10) + '.' + b.slice(5, 7);
+
+/* ---------------- Обзор ---------------- */
+async function pageOverview() {
+  view.innerHTML = `<div class="head"><div><h1>Обзор</h1><div class="muted small" id="ov-sub"></div></div></div><div id="ov"></div>`;
+  $('.head', view).append(periodSeg(pageOverview));
+  const [s, qs] = await Promise.all([api('/summary?days=' + state.days), api('/queries/overview')]);
+  const c = s.cur, p = s.prev, lr = s.last_run;
+  $('#ov-sub').textContent = lr ? `Последний сбор ${ago(lr.finished_at || lr.started_at)} · ${s.queries} поисковых запросов` : 'Сбора ещё не было';
+  let html = '';
+  if (lr && lr.status === 'error') html += `<div class="banner err"><b>Последний сбор не удался.</b> ${esc(lr.message)}</div>`;
+  else if (lr && lr.status === 'partial') html += `<div class="banner">Сбор прошёл частично: ${esc(lr.message)}</div>`;
+  if (!lr) html += `<div class="banner">Первый сбор идёт или ещё не начинался. Он займёт несколько минут; события появятся со второго сбора.</div>`;
+  if (lr && !s.has_counters) html += `<div class="banner">Счётчики просмотров и звонков пока не получены. Для своих объявлений вставь cookie Kufar в <a href="#/settings">настройках</a>.</div>`;
+  const pn = s.pos_now || {}, pt = s.pos_then || {};
+  html += `<div class="section-title">Мои объявления</div><div class="grid kpis">
+    ${kpi('Просмотры', fmt(c.views_mine), delta(c.views_mine, p.views_mine), '--mine')}
+    ${kpi('Показы телефона (обращения)', fmt(c.calls_mine), delta(c.calls_mine, p.calls_mine), '--mine')}
+    ${kpi('Добавили в избранное', fmt(c.fav_mine), delta(c.fav_mine, p.fav_mine), '--mine')}
+    ${kpi('Средняя лучшая позиция', pn.v ? fmt(pn.v) : '—', pt.v && pn.v ? delta(+pn.v.toFixed(1), +pt.v.toFixed(1), true).replace('к прошлому периоду', 'с начала периода') : '', '--mine')}
+    ${kpi('В топ-10 по запросам', pn.n ? `${pn.top10 || 0} из ${s.queries}` : '—', pn.n ? `в топ-3: ${pn.top3 || 0}` : '', '--mine')}
+    ${kpi('Активных объявлений', fmt(s.active_my_ads), `мои поднятия за период: ${fmt(c.bump_mine)}`, '--mine')}
+  </div>
+  <div class="section-title">Конкуренты</div><div class="grid kpis">
+    ${kpi('Просмотры у конкурентов', fmt(c.views_comp), delta(c.views_comp, p.views_comp) || '<span class="dim">топ выдачи по запросам</span>', '--comp')}
+    ${kpi('Показы телефона у конкурентов', fmt(c.calls_comp), delta(c.calls_comp, p.calls_comp), '--comp')}
+    ${kpi('Новых объявлений', fmt(c.new_comp), delta(c.new_comp, p.new_comp), '--comp')}
+    ${kpi('Поднятий', fmt(c.bump_comp), delta(c.bump_comp, p.bump_comp), '--comp')}
+    ${kpi('Включили платное продвижение', fmt(c.promo_comp), delta(c.promo_comp, p.promo_comp), '--comp')}
+    ${kpi('Ушли из выдачи', fmt(c.gone_comp), `сменили цену: ${fmt(c.price_comp)}`, '--comp')}
+    ${kpi('Активных объявлений', fmt(s.active_comp_ads), `продавцов: ${fmt(s.comp_sellers)}`, '--comp')}
+  </div>
+  <div class="grid cols-2" style="margin-top:14px">
+    <div class="card"><h2>Мои просмотры и показы телефона</h2><div class="legend"><span><i style="background:var(--mine)"></i>Просмотры</span><span><i style="background:var(--comp)"></i>Показы телефона</span></div><div class="chart-box"><canvas id="ch-mine"></canvas></div></div>
+    <div class="card"><h2>Активность конкурентов</h2><div class="legend"><span><i style="background:var(--mine)"></i>Новые объявления</span><span><i style="background:var(--comp)"></i>Поднятия</span></div><div class="chart-box"><canvas id="ch-comp"></canvas></div></div>
+  </div>
+  <div class="grid cols-2" style="margin-top:14px">
+    <div class="card"><h2>Когда конкуренты поднимают объявления</h2><div class="muted small" style="margin-bottom:10px" id="hours-hint"></div><div class="hours" id="hours"></div><div class="hours-x">${Array.from({ length: 24 }, (_, i) => `<span>${i % 3 ? '' : i}</span>`).join('')}</div></div>
+    <div class="card"><h2>Последние события</h2><div id="ov-events"></div></div>
+  </div>
+  <div class="section-title">Позиции по запросам <a class="small" href="#/positions">подробнее</a></div>
+  <div class="grid kpis" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${qs.filter(q => q.enabled).map(qCard).join('')}</div>`;
+  $('#ov').innerHTML = html;
+  killCharts();
+  const labels = s.series.map(r => bucketLabel(r.b, s.bucket));
+  charts.push(new Chart($('#ch-mine'), { type: 'bar', data: { labels, datasets: [barDs('Просмотры', s.series.map(r => r.views_mine), '--mine'), barDs('Показы телефона', s.series.map(r => r.calls_mine), '--comp')] }, options: baseChartOpts() }));
+  charts.push(new Chart($('#ch-comp'), { type: 'bar', data: { labels, datasets: [barDs('Новые', s.series.map(r => r.new_comp), '--mine'), barDs('Поднятия', s.series.map(r => r.bump_comp), '--comp')] }, options: baseChartOpts() }));
+  const mx = Math.max(1, ...s.bump_hours);
+  $('#hours').innerHTML = s.bump_hours.map((n, h) => `<div style="height:${Math.max(2, n / mx * 100)}%" data-tip="${h}:00–${h}:59 — ${n} поднятий"></div>`).join('');
+  const top = s.bump_hours.map((n, h) => [n, h]).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(x => x[0]);
+  $('#hours-hint').textContent = top.length ? `Чаще всего в ${top.map(x => x[1] + ':00').join(', ')}. Поднимай своё чуть позже пика, чтобы дольше оставаться сверху.` : 'Данных пока нет.';
+  const ev = await api('/events?important=1&days=' + state.days);
+  $('#ov-events').innerHTML = evList(ev.slice(0, 10)) || '<div class="empty">Событий пока нет</div>';
+}
+
+function qCard(q) {
+  const ch = q.my_best != null && q.my_best_prev != null ? q.my_best_prev - q.my_best : null;
+  return `<div class="card q-card"><div class="q-top"><div><b>${esc(q.name)}</b><div class="small dim">${q.total != null ? fmt(q.total) + ' объявл.' : ''} ${q.median_price ? '· медиана ' + price(q.median_price) : ''}</div></div>
+    <div style="text-align:right"><div class="q-pos" style="color:${q.my_best == null ? 'var(--text-3)' : q.my_best <= 10 ? 'var(--mine)' : 'var(--text)'}">${q.my_best ?? '—'}</div>
+    <div class="small">${ch == null ? '<span class="dim">моя позиция</span>' : ch === 0 ? '<span class="dim">за сутки без изм.</span>' : `<span class="${ch > 0 ? 'up' : 'down'}">${ch > 0 ? '▲' : '▼'} ${Math.abs(ch)} за сутки</span>`}</div></div></div>
+    <ul class="q-list">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><span class="t" title="${esc(t.subject)}">${esc(t.subject)}</span><span class="dim">${price(t.price_byn)}</span></li>`).join('')}</ul></div>`;
+}
+
+function evList(ev) {
+  return ev.map(e => { const [l, cls] = EV[e.type] || [e.type, ''];
+    return `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap">
+      <span class="dim small" style="width:86px;flex:none">${dt(e.ts)}</span>
+      <span class="pill ${cls}" style="flex:none">${l}${e.type === 'views' || e.type === 'calls' || e.type === 'fav' ? ' +' + fmt(e.value) : ''}</span>
+      ${e.is_mine ? '<span class="pill mine" style="flex:none">моё</span>' : ''}
+      <a class="trunc" href="#" data-ad="${e.ad_id}" title="${esc(e.subject)}">${esc(e.subject || e.ad_id)}</a>
+      <span class="dim small trunc" style="max-width:200px">${esc(e.type === 'promo' ? paidLabel(e.details) : e.type === 'price' ? e.details : (e.seller || ''))}</span></div>`; }).join('');
+}
+
+/* ---------------- Позиции ---------------- */
+async function pagePositions() {
+  const qs = await api('/queries/overview');
+  const sel = +(localStorage.getItem('pos-q') || (qs[0] && qs[0].id));
+  view.innerHTML = `<div class="head"><div><h1>Позиции в поиске</h1><div class="muted small">Место в основной выдаче Kufar по каждому запросу. Меньше — лучше.</div></div></div>
+    <div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;margin-bottom:10px"><select id="pq" style="max-width:320px">${qs.map(q => `<option value="${q.id}" ${q.id === sel ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select><span id="pseg"></span></div>
+    <div class="legend" id="plegend"></div><div class="chart-box" style="height:300px"><canvas id="ch-pos"></canvas></div></div>
+    <div class="card tbl-wrap"><table><thead><tr><th>Запрос</th><th class="num">Моя позиция</th><th class="num">Сутки назад</th><th class="num">Всего</th><th class="num">Платных в топе</th><th class="num">Медиана цены</th><th>Лидер выдачи</th></tr></thead><tbody>
+    ${qs.map(q => `<tr class="click" data-q="${q.id}"><td>${esc(q.name)} ${q.enabled ? '' : '<span class="pill">выкл</span>'}</td><td class="num"><b>${q.my_best ?? '—'}</b></td><td class="num dim">${q.my_best_prev ?? '—'}</td><td class="num">${fmt(q.total)}</td><td class="num">${fmt(q.paid_count)}</td><td class="num">${q.median_price ? price(q.median_price) : '—'}</td><td class="trunc">${q.top[0] ? esc(q.top[0].subject) + ' <span class="dim">' + price(q.top[0].price_byn) + '</span>' : '—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('#pseg').append(periodSeg(pagePositions));
+  $('#pq').onchange = e => { localStorage.setItem('pos-q', e.target.value); pagePositions(); };
+  view.querySelectorAll('tr[data-q]').forEach(tr => tr.onclick = () => { localStorage.setItem('pos-q', tr.dataset.q); pagePositions(); });
+  if (!sel) return;
+  const d = await api(`/positions/${sel}?days=${state.days}`);
+  const byAd = {};
+  d.points.forEach(p => { (byAd[p.ad_id] ||= { subject: p.subject, mine: p.is_mine, pts: [] }).pts.push({ x: p.ts, y: p.position }); });
+  const ts = [...new Set(d.points.map(p => p.ts))].sort();
+  const mine = Object.values(byAd).filter(a => a.mine);
+  const comp = Object.entries(byAd).filter(([, a]) => !a.mine).sort((a, b) => b[1].pts.length - a[1].pts.length).slice(0, 3).map(x => x[1]);
+  const cats = ['--mine', '--comp'];
+  const extra = ['#00a888', '#d28e05', '#9887ef'];
+  const ds = [...mine.map((a, i) => ({ a, color: i === 0 ? css('--mine') : extra[i % 3], dash: [] })), ...comp.map((a, i) => ({ a, color: i === 0 ? css('--comp') : css('--text-3'), dash: [4, 4] }))]
+    .slice(0, 6).map(({ a, color, dash }) => ({ label: a.subject, data: ts.map(t => (a.pts.find(p => p.x === t) || {}).y ?? null), borderColor: color, backgroundColor: color, borderWidth: 2, borderDash: dash, pointRadius: 0, pointHoverRadius: 5, spanGaps: true, tension: .2 }));
+  $('#plegend').innerHTML = ds.map(x => `<span><i style="background:${x.borderColor}"></i>${esc((x.label || '').slice(0, 40))}${x.borderDash.length ? ' (конкурент)' : ''}</span>`).join('') || '<span>Нет данных за период</span>';
+  killCharts();
+  const o = baseChartOpts(); o.scales.y.reverse = true; o.scales.y.beginAtZero = false; o.scales.y.min = 1;
+  charts.push(new Chart($('#ch-pos'), { type: 'line', data: { labels: ts.map(t => dt(t)), datasets: ds }, options: o }));
+}
+
+/* ---------------- Конкуренты ---------------- */
+async function pageCompetitors() {
+  view.innerHTML = `<div class="head"><div><h1>Конкуренты</h1><div class="muted small">Продавцы, которые встречаются в твоих поисковых запросах. Клик — подробности.</div></div><div class="row"><input id="cf" placeholder="Поиск по имени" style="width:200px"></div></div><div class="card tbl-wrap" id="ct"></div>`;
+  $('.head .row', view).append(periodSeg(pageCompetitors));
+  const list = await api('/competitors?days=' + state.days);
+  const render = f => {
+    const l = list.filter(x => !f || (x.name || '').toLowerCase().includes(f));
+    $('#ct').innerHTML = l.length ? `<table><thead><tr><th>Продавец</th><th class="num">Лучшее место</th><th class="num">Запросов в топ-10</th><th class="num">Активных</th><th class="num">Новых</th><th class="num">Поднятий</th><th class="num">Платных сейчас</th><th class="num">Просмотры</th><th class="num">Ср. цена</th><th>Последнее поднятие</th></tr></thead><tbody>
+      ${l.map(x => `<tr class="click" data-seller="${esc(x.account_id)}"><td><b>${esc(x.name || 'без имени')}</b> ${x.is_company ? '<span class="pill">компания</span>' : ''}${x.note ? `<div class="small dim">${esc(x.note)}</div>` : ''}</td><td class="num">${x.best_pos ?? '—'}</td><td class="num">${fmt(x.top10_queries)}</td><td class="num">${fmt(x.active_ads)}</td><td class="num">${fmt(x.new_ads)}</td><td class="num">${fmt(x.bumps)}</td><td class="num">${fmt(x.paid_now)}</td><td class="num">${x.views ? fmt(x.views) : '—'}</td><td class="num">${x.avg_price ? price(x.avg_price) : '—'}</td><td class="dim">${x.last_bump ? ago(x.last_bump) : '—'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Пока пусто — дождись первого сбора</div>';
+  };
+  render('');
+  $('#cf').oninput = e => render(e.target.value.toLowerCase());
+}
+
+async function openSeller(id) {
+  const d = await api('/sellers/' + encodeURIComponent(id));
+  const s = d.seller;
+  drawer(`<h1>${esc(s.name || 'без имени')}</h1><div class="muted small" style="margin:4px 0 14px">ID ${esc(s.account_id)} · впервые замечен ${dt(s.first_seen)}</div>
+    <div class="row" style="margin-bottom:14px"><input id="snote" placeholder="Заметка: например, «демпингует», «сильный конкурент»" value="${esc(s.note || '')}"><button class="btn" id="ssave">Сохранить</button>
+    <label class="row small muted"><input type="checkbox" id="smine" ${s.is_mine ? 'checked' : ''}> это мой аккаунт</label></div>
+    <h2>Объявления (${d.ads.length})</h2>${adsTable(d.ads)}<h2 style="margin-top:18px">События</h2>${evList(d.events) || '<div class="empty">Нет событий</div>'}`);
+  $('#ssave').onclick = async () => { await api('/sellers/' + encodeURIComponent(id), { method: 'PUT', body: { note: $('#snote').value } }); toast('Сохранено'); };
+  $('#smine').onchange = async e => { await api('/sellers/' + encodeURIComponent(id), { method: 'PUT', body: { is_mine: e.target.checked } }); toast('Сохранено'); };
+}
+
+/* ---------------- Объявления ---------------- */
+function adsTable(ads) {
+  if (!ads.length) return '<div class="empty">Нет объявлений</div>';
+  return `<div class="tbl-wrap"><table><thead><tr><th>Объявление</th><th class="num">Цена</th><th class="num">Место</th><th class="num">Просм.</th><th class="num">Тел.</th><th class="num">Избр.</th><th>Поднято</th><th>Статус</th></tr></thead><tbody>
+  ${ads.map(a => `<tr class="click ${a.is_mine ? 'mine-row' : ''}" data-ad="${a.ad_id}"><td><div class="trunc" title="${esc(a.subject)}">${esc(a.subject)}</div><div class="small dim">${esc(a.seller || '')}${a.paid ? ' · <span class="pill paid">' + esc(paidLabel(a.paid)) + '</span>' : ''}</div></td>
+    <td class="num">${price(a.price_byn)}</td><td class="num">${a.best_pos ?? '—'}</td><td class="num">${fmt(a.views)}</td><td class="num">${fmt(a.phone_views)}</td><td class="num">${fmt(a.favorites)}</td><td class="dim">${a.list_time ? ago(a.list_time.replace('T', ' ').slice(0, 19)) : '—'}</td><td>${a.active ? '<span class="pill">активно</span>' : '<span class="pill gone">ушло</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+async function pageAds() {
+  const f = JSON.parse(localStorage.getItem('ads-f') || '{"mine":"","active":"1","q":""}');
+  view.innerHTML = `<div class="head"><h1>Объявления</h1><div class="row">
+    <select id="fm" style="width:auto"><option value="">Все</option><option value="1">Мои</option><option value="0">Конкурентов</option></select>
+    <select id="fa" style="width:auto"><option value="1">Активные</option><option value="0">Ушедшие</option><option value="">Любые</option></select>
+    <input id="fq" placeholder="Поиск" style="width:200px"></div></div><div class="card" id="at"></div>`;
+  $('#fm').value = f.mine; $('#fa').value = f.active; $('#fq').value = f.q;
+  const load = async () => {
+    const p = { mine: $('#fm').value, active: $('#fa').value, q: $('#fq').value };
+    localStorage.setItem('ads-f', JSON.stringify(p));
+    const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== ''));
+    $('#at').innerHTML = adsTable(await api('/ads?' + qs));
+  };
+  let t; $('#fq').oninput = () => { clearTimeout(t); t = setTimeout(load, 300); };
+  $('#fm').onchange = $('#fa').onchange = load;
+  load();
+}
+
+async function openAd(id) {
+  const d = await api('/ads/' + id); const a = d.ad;
+  drawer(`<div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">${a.image ? `<img src="${esc(a.image)}" style="width:96px;height:72px;object-fit:cover;border-radius:8px" alt="">` : ''}
+    <div><h1 style="font-size:18px">${esc(a.subject)}</h1><div class="muted small">${esc(a.seller || '')} · ${price(a.price_byn)} · ${a.is_mine ? '<span class="pill mine">моё</span>' : 'конкурент'} ${a.paid ? '<span class="pill paid">' + esc(paidLabel(a.paid)) + '</span>' : ''}</div>
+    <div class="small" style="margin-top:6px"><a href="${esc(a.link)}" target="_blank" rel="noopener">Открыть на Kufar ↗</a> · впервые ${dt(a.first_seen)} · ${a.active ? 'активно' : 'ушло ' + dt(a.closed_at)}</div></div></div>
+    <div class="grid kpis" style="margin:16px 0">${kpi('Просмотры', fmt(a.views))}${kpi('Показы телефона', fmt(a.phone_views))}${kpi('Избранное', fmt(a.favorites))}</div>
+    <div class="card" style="margin-bottom:14px"><h2>Позиции по запросам</h2><div class="legend" id="adleg"></div><div class="chart-box"><canvas id="ch-ad"></canvas></div></div>
+    <div class="card" style="margin-bottom:14px"><h2>Просмотры</h2><div class="chart-box" style="height:180px"><canvas id="ch-adv"></canvas></div></div>
+    <h2>События</h2>${evList(d.events.map(e => ({ ...e, subject: a.subject }))) || '<div class="empty">Нет событий</div>'}`);
+  const byQ = {}; d.positions.forEach(p => (byQ[p.query] ||= []).push(p));
+  const ts = [...new Set(d.positions.map(p => p.ts))].sort();
+  const pal = [css('--mine'), css('--comp'), '#00a888', '#d28e05', '#9887ef', '#eb6263', '#e24d8b', '#0aac23'];
+  const ds = Object.entries(byQ).slice(0, 8).map(([q, pts], i) => ({ label: q, data: ts.map(t => (pts.find(p => p.ts === t) || {}).position ?? null), borderColor: pal[i], backgroundColor: pal[i], borderWidth: 2, pointRadius: 0, spanGaps: true }));
+  $('#adleg').innerHTML = ds.map(x => `<span><i style="background:${x.borderColor}"></i>${esc(x.label)}</span>`).join('');
+  const o = baseChartOpts(); o.scales.y.reverse = true; o.scales.y.beginAtZero = false; o.scales.y.min = 1;
+  drawerCharts.push(new Chart($('#ch-ad'), { type: 'line', data: { labels: ts.map(dt), datasets: ds }, options: o }));
+  const sv = d.snapshots.filter(s => s.views != null);
+  drawerCharts.push(new Chart($('#ch-adv'), { type: 'line', data: { labels: sv.map(s => dt(s.ts)), datasets: [{ label: 'Просмотры', data: sv.map(s => s.views), borderColor: css('--mine'), borderWidth: 2, pointRadius: 0 }] }, options: baseChartOpts() }));
+}
+
+/* ---------------- События ---------------- */
+async function pageEvents() {
+  const f = JSON.parse(localStorage.getItem('ev-f') || '{"type":"","mine":""}');
+  view.innerHTML = `<div class="head"><h1>Лента событий</h1><div class="row"><select id="et" style="width:auto"><option value="">Все типы</option>${Object.entries(EV).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
+    <select id="ei" style="width:auto"><option value="1">Без просмотров</option><option value="0">Все, включая просмотры</option></select><select id="em" style="width:auto"><option value="">Все</option><option value="1">Мои</option><option value="0">Конкурентов</option></select></div></div><div class="card" id="el"></div>`;
+  $('.head .row', view).append(periodSeg(pageEvents));
+  $('#et').value = f.type; $('#em').value = f.mine;
+  const load = async () => {
+    const p = { type: $('#et').value, mine: $('#em').value, important: $('#ei').value, days: state.days };
+    localStorage.setItem('ev-f', JSON.stringify({ type: p.type, mine: p.mine }));
+    const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== ''));
+    $('#el').innerHTML = evList(await api('/events?' + qs)) || '<div class="empty">Событий нет</div>';
+  };
+  $('#et').onchange = $('#em').onchange = $('#ei').onchange = load; load();
+}
+
+/* ---------------- Цены ---------------- */
+async function pagePrices() {
+  const d = await api('/prices');
+  view.innerHTML = `<div class="head"><div><h1>Цены рынка</h1><div class="muted small">По последнему сбору, только объявления конкурентов с указанной ценой. Полоса — от 25-го до 75-го перцентиля, черта — медиана, точка — твоя цена.</div></div></div>
+    <div class="card tbl-wrap">${d.length ? `<table><thead><tr><th>Запрос</th><th class="num">Цен</th><th class="num">Мин</th><th class="num">Медиана</th><th class="num">Макс</th><th class="num">Моя</th><th style="width:38%">Разброс</th></tr></thead><tbody>
+    ${d.map(r => { const mx = Math.max(r.max || 0, r.mine || 0, 1); const pc = v => (v / mx * 100).toFixed(1) + '%';
+      return `<tr><td>${esc(r.query)}</td><td class="num">${r.n}</td><td class="num">${price(r.min)}</td><td class="num"><b>${price(r.median)}</b></td><td class="num">${price(r.max)}</td><td class="num" style="color:var(--mine)"><b>${r.mine == null ? '—' : price(r.mine)}</b></td>
+      <td><div style="position:relative;height:18px;background:var(--surface-2);border-radius:4px" ${r.n ? `data-tip="25%: ${price(r.p25)} · медиана ${price(r.median)} · 75%: ${price(r.p75)}"` : ''}>${r.n ? `<div style="position:absolute;top:4px;bottom:4px;left:${pc(r.p25)};width:calc(${pc(r.p75)} - ${pc(r.p25)});background:color-mix(in srgb,var(--comp) 45%,transparent);border-radius:3px"></div><div style="position:absolute;top:1px;bottom:1px;left:${pc(r.median)};width:2px;background:var(--comp)"></div>` : ''}${r.mine ? `<div style="position:absolute;top:4px;left:calc(${pc(r.mine)} - 5px);width:10px;height:10px;border-radius:50%;background:var(--mine);box-shadow:0 0 0 2px var(--surface)"></div>` : ''}</div></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">Нет данных</div>'}</div>`;
+}
+
+/* ---------------- Журнал ---------------- */
+async function pageRuns() {
+  const [runs, log] = await Promise.all([api('/runs'), api('/log?lines=200')]);
+  const st = { ok: ['успешно', ''], partial: ['частично', 'paid'], error: ['ошибка', 'gone'], running: ['идёт', 'new'] };
+  view.innerHTML = `<div class="head"><h1>Журнал сборов</h1></div><div class="card tbl-wrap"><table><thead><tr><th>Начало</th><th>Длилось</th><th>Статус</th><th class="num">Объявлений</th><th class="num">Новых</th><th>Сообщение</th></tr></thead><tbody>
+    ${runs.map(r => { const dur = r.finished_at ? Math.round((new Date(r.finished_at.replace(' ', 'T')) - new Date(r.started_at.replace(' ', 'T'))) / 1000) : null; const [l, c] = st[r.status] || [r.status, ''];
+      return `<tr><td>${dt(r.started_at)}</td><td class="dim">${dur == null ? '—' : dur < 60 ? dur + ' с' : Math.round(dur / 60) + ' мин'}</td><td><span class="pill ${c}">${l}</span></td><td class="num">${fmt(r.ads_seen)}</td><td class="num">${fmt(r.new_ads)}</td><td class="small muted">${esc(r.message)}</td></tr>`; }).join('')}
+    </tbody></table></div><div class="section-title">Лог приложения (последние строки)</div><pre class="log">${esc(log) || 'пусто'}</pre>`;
+}
+
+/* ---------------- Настройки ---------------- */
+async function pageSettings() {
+  const [s, qs] = await Promise.all([api('/settings'), api('/queries')]);
+  view.innerHTML = `<div class="head"><h1>Настройки</h1></div>
+  <div class="card" style="margin-bottom:14px"><h2>Сбор и хранение</h2><div class="form">
+    <label>Интервал сбора, минут</label><div><input type="number" min="15" id="interval_minutes" value="${esc(s.interval_minutes)}"><div class="hint">Не чаще раза в 15 минут. 120 = 12 сборов в сутки.</div></div>
+    <label>Хранить историю, дней</label><div><input type="number" min="7" id="retention_days" value="${esc(s.retention_days)}"><div class="hint">180 ≈ 6 месяцев. Старые записи и логи чистятся каждую ночь в 4:10.</div></div>
+    <label>Страниц выдачи на запрос</label><div><input type="number" min="1" max="10" id="max_pages" value="${esc(s.max_pages)}"><div class="hint">На странице 43 объявления. Если твоё дальше — позиция будет «—».</div></div>
+    <label>Пауза между запросами, сек</label><div><input type="number" step="0.5" min="1" id="request_delay_sec" value="${esc(s.request_delay_sec)}"></div>
+    <label>Открывать карточки для счётчиков</label><div><select id="fetch_item_pages"><option value="1">Да</option><option value="0">Нет</option></select></div>
+    <label>Чьи карточки открывать</label><div class="row"><select id="item_pages_scope" style="width:auto"><option value="top">Мои + топ-N по каждому запросу</option><option value="all">Все найденные</option></select><input type="number" id="item_pages_top_n" value="${esc(s.item_pages_top_n)}" style="width:90px" title="N"></div>
+    <label>Сбор на паузе</label><div><select id="paused"><option value="0">Нет, собирать по расписанию</option><option value="1">Да, только вручную</option></select></div>
+  </div></div>
+  <div class="card" style="margin-bottom:14px"><h2>Мой аккаунт Kufar</h2><div class="form">
+    <label>ID моих объявлений</label><div><textarea id="my_ad_ids">${esc(s.my_ad_ids)}</textarea><div class="hint">Через запятую. По ним сервис сам узнаёт твой аккаунт; все объявления этого аккаунта считаются твоими.</div></div>
+    <label>ID моих аккаунтов</label><div><input id="my_account_ids" value="${esc(s.my_account_ids)}"><div class="hint">Заполняется автоматически.</div></div>
+    <label>Cookie Kufar</label><div><textarea id="kufar_cookie" placeholder="${s.kufar_cookie_set ? 'сохранено — оставь пустым, чтобы не менять' : 'вставь строку Cookie из браузера, где ты вошёл в Kufar'}"></textarea>
+      <div class="row" style="margin-top:6px">${s.kufar_cookie_set ? '<button class="btn sm" id="clear-cookie">Удалить cookie</button>' : ''}</div>
+      <div class="hint">Нужна для счётчиков твоих объявлений (просмотры, показы телефона, избранное) из личного кабинета. Хранится только в базе на NUC.</div></div>
+    <label>Прокси (необязательно)</label><div><input id="proxy" value="${esc(s.proxy)}" placeholder="http://user:pass@host:port"><div class="hint">Только если Kufar отвечает «Доступ ограничен» с NUC.</div></div>
+  </div></div>
+  <div class="card" style="margin-bottom:14px"><h2>Уведомления в Telegram</h2><div class="form">
+    <label>Токен бота</label><div><input id="telegram_token" placeholder="${s.telegram_token_set ? 'сохранён — оставь пустым, чтобы не менять' : '123456:ABC… от @BotFather'}"></div>
+    <label>Chat ID</label><div><input id="telegram_chat_id" value="${esc(s.telegram_chat_id)}"></div>
+    <label>Конкурент вошёл в топ-N</label><div><input type="number" id="notify_new_competitor_top" value="${esc(s.notify_new_competitor_top)}"><div class="hint">0 — не сообщать.</div></div>
+    <label>Моё упало ниже места</label><div><input type="number" id="notify_my_drop_below" value="${esc(s.notify_my_drop_below)}"><div class="hint">Также приходят новые показы телефона и ошибки сбора.</div></div>
+    <label></label><div><button class="btn sm" id="tg-test">Отправить проверку</button></div>
+  </div></div>
+  <div class="row" style="margin-bottom:26px"><button class="btn primary" id="save">Сохранить настройки</button></div>
+  <div class="card" style="margin-bottom:14px"><h2>Поисковые запросы</h2><div class="muted small" style="margin-bottom:10px">Вставь ссылку поиска Kufar с нужными фильтрами (регион, раздел, запрос). Сервис смотрит выдачу так же, как её видят покупатели.</div>
+    <table><thead><tr><th>Вкл</th><th>Название</th><th>Ссылка</th><th></th></tr></thead><tbody>
+    ${qs.map(q => `<tr data-qid="${q.id}"><td><input type="checkbox" class="qen" ${q.enabled ? 'checked' : ''}></td><td><input class="qn" value="${esc(q.name)}"></td><td><input class="qu" value="${esc(decodeURIComponent(q.url))}"></td><td class="row" style="flex-wrap:nowrap"><button class="btn sm qs">Сохранить</button><button class="btn sm ghost qd">Удалить</button></td></tr>`).join('')}
+    <tr><td></td><td><input id="nq-n" placeholder="Название"></td><td><input id="nq-u" placeholder="https://www.kufar.by/l/r~minsk/uslugi?query=…"></td><td><button class="btn sm" id="nq">Добавить</button></td></tr></tbody></table></div>
+  <div class="card"><h2>Данные</h2><div class="row"><a class="btn sm" href="/api/export/ads.csv">Объявления CSV</a><a class="btn sm" href="/api/export/events.csv">События CSV</a><a class="btn sm" href="/api/export/positions.csv">Позиции CSV</a><a class="btn sm" href="/api/export/sellers.csv">Продавцы CSV</a><button class="btn sm ghost" id="purge">Очистить старое сейчас</button><span class="small dim" id="dbsize"></span></div></div>`;
+  for (const k of ['fetch_item_pages', 'item_pages_scope', 'paused']) $('#' + k).value = s[k];
+  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'my_account_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below'];
+  $('#save').onclick = async () => { const b = {}; keys.forEach(k => b[k] = $('#' + k).value.trim()); await api('/settings', { method: 'PUT', body: b }); toast('Настройки сохранены'); pageSettings(); };
+  $('#clear-cookie') && ($('#clear-cookie').onclick = async () => { await api('/settings', { method: 'PUT', body: { clear_cookie: true } }); toast('Cookie удалена'); pageSettings(); });
+  $('#tg-test').onclick = async () => { await api('/test-telegram', { method: 'POST' }); toast('Отправлено (если токен и chat id верны)'); };
+  $('#purge').onclick = async () => { await api('/purge', { method: 'POST' }); toast('Готово'); };
+  $('#nq').onclick = async () => { try { await api('/queries', { method: 'POST', body: { name: $('#nq-n').value, url: $('#nq-u').value } }); pageSettings(); } catch (e) { toast(e.message); } };
+  view.querySelectorAll('tr[data-qid]').forEach(tr => {
+    const id = tr.dataset.qid;
+    $('.qs', tr).onclick = async () => { await api('/queries/' + id, { method: 'PUT', body: { name: $('.qn', tr).value, url: $('.qu', tr).value } }); toast('Сохранено'); };
+    $('.qen', tr).onchange = async e => { await api('/queries/' + id, { method: 'PUT', body: { enabled: e.target.checked ? 1 : 0 } }); toast(e.target.checked ? 'Включён' : 'Выключен'); };
+    $('.qd', tr).onclick = async () => { if (!tr.dataset.confirm) { tr.dataset.confirm = 1; $('.qd', tr).textContent = 'Точно?'; return; } await api('/queries/' + id, { method: 'DELETE' }); pageSettings(); };
+  });
+  api('/status').then(st => $('#dbsize').textContent = `База: ${st.db_size_mb} МБ`);
+}
+
+/* ---------------- shell ---------------- */
+const drawerCharts = [];
+function drawer(html) {
+  while (drawerCharts.length) drawerCharts.pop().destroy();
+  $('#drawer-body').innerHTML = html; $('#drawer').hidden = false; $('.drawer-panel').scrollTop = 0;
+}
+const closeDrawer = () => { $('#drawer').hidden = true; while (drawerCharts.length) drawerCharts.pop().destroy(); };
+$('#drawer-x').onclick = closeDrawer;
+$('#drawer').onclick = e => { if (e.target.id === 'drawer') closeDrawer(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('click', e => {
+  const ad = e.target.closest('[data-ad]'); if (ad && !e.target.closest('a[target]')) { e.preventDefault(); openAd(ad.dataset.ad); return; }
+  const s = e.target.closest('[data-seller]'); if (s) openSeller(s.dataset.seller);
+});
+const tip = $('#tip');
+document.addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]');
+  if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false;
+  tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+
+const routes = { '': pageOverview, positions: pagePositions, competitors: pageCompetitors, ads: pageAds, events: pageEvents, prices: pagePrices, runs: pageRuns, settings: pageSettings };
+async function route() {
+  const r = location.hash.replace(/^#\/?/, '').split('?')[0];
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
+  closeDrawer();
+  killCharts();
+  try { await (routes[r] || pageOverview)(); } catch (e) { view.innerHTML = `<div class="banner err">Ошибка: ${esc(e.message)}</div>`; }
+}
+addEventListener('hashchange', route);
+
+async function pollStatus() {
+  try {
+    const s = await api('/status');
+    $('#run-state').innerHTML = s.running ? `Идёт сбор: ${esc(s.progress)}` : (s.paused ? 'Сбор на паузе' : `Следующий сбор: ${s.next_run ? dt(s.next_run) : '—'}`) + (s.last_error ? `<div class="down">${esc(s.last_error.slice(0, 90))}</div>` : '');
+    $('#run-btn').disabled = s.running;
+    if (pollStatus.was && !s.running && ['', 'runs'].includes(location.hash.replace(/^#\/?/, ''))) route();
+    pollStatus.was = s.running;
+  } catch (e) { $('#run-state').textContent = 'Сервер недоступен'; }
+}
+$('#run-btn').onclick = async () => { await api('/run', { method: 'POST' }); toast('Сбор запущен'); pollStatus(); };
+const setThemeBtn = () => $('#theme-btn').textContent = document.documentElement.dataset.theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+$('#theme-btn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); setThemeBtn(); route(); };
+setThemeBtn(); route(); pollStatus(); setInterval(pollStatus, 5000);

@@ -1,0 +1,277 @@
+"""One collection run: walk every saved search, store positions, detect events."""
+import logging
+import statistics
+import threading
+from datetime import datetime, timedelta
+
+import httpx
+
+from . import db
+from .kufar import Client, KufarBlocked, KufarError
+
+log = logging.getLogger("collector")
+_run_lock = threading.Lock()
+state = {"running": False, "progress": "", "last_error": None}
+
+GONE_AFTER_DAYS = 3
+
+
+def now():
+    return datetime.now().replace(microsecond=0).isoformat(sep=" ")
+
+
+def _ids(s: str) -> set[str]:
+    return {x.strip() for x in (s or "").replace(";", ",").replace(" ", ",").split(",") if x.strip()}
+
+
+def run_once(trigger: str = "schedule") -> dict:
+    if not _run_lock.acquire(blocking=False):
+        return {"status": "busy"}
+    state.update(running=True, progress="старт", last_error=None)
+    try:
+        return _run(trigger)
+    finally:
+        state.update(running=False, progress="")
+        _run_lock.release()
+
+
+def _run(trigger):
+    s = db.get_settings()
+    my_accounts = _ids(s["my_account_ids"])
+    my_ads = {int(x) for x in _ids(s["my_ad_ids"]) if x.isdigit()}
+    started = now()
+    with db.tx() as con:
+        run_id = con.execute("INSERT INTO runs(started_at, message) VALUES (?, ?)",
+                             (started, f"запуск: {trigger}")).lastrowid
+        baseline = con.execute("SELECT COUNT(*) FROM ads").fetchone()[0] == 0
+
+    client = Client(cookie=s["kufar_cookie"], proxy=s["proxy"], delay=float(s["request_delay_sec"] or 2.5))
+    queries = db.rows("SELECT * FROM queries WHERE enabled=1 ORDER BY id")
+    max_pages = max(1, int(s["max_pages"] or 3))
+    errors, seen, new_count = [], {}, 0
+    per_query = {}
+    try:
+        for qi, q in enumerate(queries, 1):
+            state["progress"] = f"поиск {qi}/{len(queries)}: {q['name']}"
+            try:
+                ads, total = client.search(q["url"], max_pages)
+            except KufarBlocked as e:
+                errors.append(str(e))
+                break
+            except (KufarError, httpx.HTTPError) as e:
+                errors.append(f"{q['name']}: {e}")
+                log.warning("query %s failed: %s", q["name"], e)
+                continue
+            per_query[q["id"]] = (ads, total)
+            for a in ads:
+                if a["ad_id"] in my_ads and a["account_id"]:
+                    my_accounts.add(a["account_id"])
+                seen.setdefault(a["ad_id"], a)
+
+        ts = now()
+        for a in seen.values():
+            a["is_mine"] = int(a["ad_id"] in my_ads or a["account_id"] in my_accounts)
+
+        alerts = []
+        with db.tx() as con:
+            if my_accounts != _ids(s["my_account_ids"]):
+                con.execute("UPDATE settings SET value=? WHERE key='my_account_ids'",
+                            (",".join(sorted(my_accounts)),))
+            for a in seen.values():
+                new_count += _upsert_ad(con, run_id, ts, a, baseline)
+            for qid, (ads, total) in per_query.items():
+                prices = [a["price_byn"] for a in ads if a["price_byn"]]
+                con.execute("INSERT OR REPLACE INTO query_totals VALUES (?,?,?,?,?,?)",
+                            (run_id, qid, ts, total, statistics.median(prices) if prices else None,
+                             sum(1 for a in ads if a["paid"])))
+                for a in ads:
+                    con.execute("INSERT OR REPLACE INTO positions VALUES (?,?,?,?,?,?,?)",
+                                (run_id, qid, a["ad_id"], ts, a["position"], a["page"], a["paid"]))
+                alerts += _position_alerts(con, s, qid, run_id, ads, seen)
+            # ads not seen for a while → gone
+            limit = (datetime.fromisoformat(ts) - timedelta(days=GONE_AFTER_DAYS)).isoformat(sep=" ")
+            for r in con.execute("SELECT ad_id, account_id, is_mine FROM ads WHERE active=1 AND last_seen < ?",
+                                 (limit,)).fetchall():
+                con.execute("UPDATE ads SET active=0, closed_at=? WHERE ad_id=?", (ts, r["ad_id"]))
+                con.execute("INSERT INTO events(ts,type,ad_id,account_id,is_mine,details) VALUES (?,?,?,?,?,?)",
+                            (ts, "gone", r["ad_id"], r["account_id"], r["is_mine"],
+                             f"не видно в поиске {GONE_AFTER_DAYS}+ дн."))
+
+        # counters from item pages (best effort)
+        if s["fetch_item_pages"] == "1" and not (errors and "Доступ ограничен" in errors[0]):
+            alerts += _collect_counters(client, s, run_id, per_query, my_ads)
+
+        status = "ok" if not errors else ("partial" if per_query else "error")
+        msg = "; ".join(errors)[:2000] if errors else f"запросов: {len(per_query)}, объявлений: {len(seen)}"
+        with db.tx() as con:
+            con.execute("UPDATE runs SET finished_at=?, status=?, ads_seen=?, new_ads=?, message=? WHERE id=?",
+                        (now(), status, len(seen), new_count, msg, run_id))
+        if errors:
+            state["last_error"] = errors[0]
+            if status == "error":
+                alerts.append(f"⚠️ Сбор не удался: {errors[0]}")
+        _notify(s, alerts)
+        log.info("run %s %s: %s", run_id, status, msg)
+        return {"status": status, "run_id": run_id, "ads": len(seen), "new": new_count, "errors": errors}
+    except Exception as e:  # never kill the scheduler
+        log.exception("run failed")
+        with db.tx() as con:
+            con.execute("UPDATE runs SET finished_at=?, status='error', message=? WHERE id=?",
+                        (now(), f"{type(e).__name__}: {e}", run_id))
+        state["last_error"] = str(e)
+        return {"status": "error", "error": str(e)}
+    finally:
+        client.close()
+
+
+def _event(con, ts, type_, a, value=None, details=None):
+    con.execute("INSERT INTO events(ts,type,ad_id,account_id,is_mine,value,details) VALUES (?,?,?,?,?,?,?)",
+                (ts, type_, a["ad_id"], a["account_id"], a["is_mine"], value, details))
+
+
+def _upsert_ad(con, run_id, ts, a, baseline) -> int:
+    con.execute("""INSERT INTO sellers(account_id, name, is_company, is_mine, first_seen, last_seen)
+                   VALUES (?,?,?,?,?,?)
+                   ON CONFLICT(account_id) DO UPDATE SET name=COALESCE(excluded.name, name),
+                   is_company=excluded.is_company, is_mine=MAX(is_mine, excluded.is_mine), last_seen=excluded.last_seen""",
+                (a["account_id"], a["seller"], int(a["company"]), a["is_mine"], ts, ts))
+    old = con.execute("SELECT * FROM ads WHERE ad_id=?", (a["ad_id"],)).fetchone()
+    changed = old is None
+    if old is None:
+        con.execute("""INSERT INTO ads(ad_id, account_id, subject, link, image, price_byn, list_time, paid,
+                       is_mine, active, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)""",
+                    (a["ad_id"], a["account_id"], a["subject"], a["link"], a["image"], a["price_byn"],
+                     a["list_time"], a["paid"], a["is_mine"], ts, ts))
+        if not baseline:
+            _event(con, ts, "new", a, a["price_byn"], a["subject"])
+    else:
+        if a["list_time"] and old["list_time"] and a["list_time"] > old["list_time"]:
+            _event(con, ts, "bump", a, None, a["list_time"])
+            changed = True
+        if a["price_byn"] != old["price_byn"]:
+            _event(con, ts, "price", a, a["price_byn"],
+                   f"{old['price_byn'] or 'дог.'} → {a['price_byn'] or 'дог.'}")
+            changed = True
+        if a["paid"] and a["paid"] != (old["paid"] or ""):
+            _event(con, ts, "promo", a, None, a["paid"])
+            changed = True
+        if not old["active"]:
+            _event(con, ts, "reopened", a)
+        con.execute("""UPDATE ads SET account_id=?, subject=?, link=?, image=COALESCE(?, image), price_byn=?,
+                       list_time=?, paid=?, is_mine=?, active=1, closed_at=NULL, last_seen=? WHERE ad_id=?""",
+                    (a["account_id"], a["subject"], a["link"], a["image"], a["price_byn"], a["list_time"],
+                     a["paid"], a["is_mine"], ts, a["ad_id"]))
+    if changed:
+        con.execute("INSERT OR IGNORE INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid) VALUES (?,?,?,?,?,?)",
+                    (run_id, a["ad_id"], ts, a["price_byn"], a["list_time"], a["paid"]))
+    return int(old is None and not baseline)
+
+
+def _position_alerts(con, s, qid, run_id, ads, seen):
+    alerts = []
+    qname = con.execute("SELECT name FROM queries WHERE id=?", (qid,)).fetchone()["name"]
+    prev_run = con.execute("SELECT MAX(run_id) FROM positions WHERE query_id=? AND run_id<?", (qid, run_id)).fetchone()[0]
+    if not prev_run:
+        return alerts
+    prev = {r["ad_id"]: r["position"] for r in
+            con.execute("SELECT ad_id, position FROM positions WHERE query_id=? AND run_id=?", (qid, prev_run))}
+    top_n = int(s["notify_new_competitor_top"] or 0)
+    drop = int(s["notify_my_drop_below"] or 0)
+    for a in ads:
+        mine = seen[a["ad_id"]]["is_mine"]
+        p_old = prev.get(a["ad_id"])
+        if mine and drop and a["position"] > drop and (p_old is not None and p_old <= drop):
+            alerts.append(f"📉 «{qname}»: твоё «{a['subject'][:40]}» упало {p_old} → {a['position']}")
+        if not mine and top_n and a["position"] <= top_n and (p_old is None or p_old > top_n):
+            alerts.append(f"🆕 «{qname}»: в топ-{top_n} конкурент «{a['subject'][:40]}» "
+                          f"({a['price_byn'] or 'дог.'} р.) — место {a['position']}")
+    return alerts
+
+
+def _collect_counters(client, s, run_id, per_query, my_ads):
+    """Open item pages of my ads (+ top competitors) and store view/phone/favorite deltas."""
+    targets = set(my_ads) | {r["ad_id"] for r in db.rows("SELECT ad_id FROM ads WHERE is_mine=1 AND active=1")}
+    if s["item_pages_scope"] == "all":
+        for ads, _ in per_query.values():
+            targets |= {a["ad_id"] for a in ads}
+    else:
+        n = int(s["item_pages_top_n"] or 0)
+        for ads, _ in per_query.values():
+            targets |= {a["ad_id"] for a in ads if a["position"] <= n}
+    alerts, got_any = [], False
+    for i, ad_id in enumerate(sorted(targets), 1):
+        state["progress"] = f"карточки {i}/{len(targets)}"
+        try:
+            info = client.item(ad_id)
+        except KufarBlocked:
+            break
+        except (KufarError, httpx.HTTPError) as e:
+            log.info("item %s: %s", ad_id, e)
+            continue
+        ts = now()
+        with db.tx() as con:
+            old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
+            if old is None and info.get("ad") and info.get("active") is not False:
+                na = info["ad"]
+                na["is_mine"] = int(ad_id in my_ads)
+                _upsert_ad(con, run_id, ts, na, True)
+                old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
+            if old is None:
+                continue
+            a = {"ad_id": ad_id, "account_id": old["account_id"], "is_mine": old["is_mine"]}
+            if info.get("active") is False and old["active"]:
+                con.execute("UPDATE ads SET active=0, closed_at=? WHERE ad_id=?", (ts, ad_id))
+                _event(con, ts, "gone", a, None, "объявление снято")
+                continue
+            con.execute("UPDATE ads SET last_seen=? WHERE ad_id=?", (ts, ad_id))
+            vals = {k: info.get(k) for k in ("views", "phone_views", "favorites")}
+            if all(v is None for v in vals.values()):
+                continue
+            got_any = True
+            for key, etype in (("views", "views"), ("phone_views", "calls"), ("favorites", "fav")):
+                v, prev = vals[key], old[key]
+                if v is not None and prev is not None and v > prev:
+                    _event(con, ts, etype, a, v - prev, f"{prev} → {v}")
+                    if etype == "calls" and old["is_mine"]:
+                        alerts.append(f"📞 «{(old['subject'] or '')[:40]}»: показов телефона +{v - prev} (всего {v})")
+            con.execute("UPDATE ads SET views=COALESCE(?,views), phone_views=COALESCE(?,phone_views), "
+                        "favorites=COALESCE(?,favorites) WHERE ad_id=?",
+                        (vals["views"], vals["phone_views"], vals["favorites"], ad_id))
+            con.execute("""INSERT INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid, views, phone_views, favorites)
+                           VALUES (?,?,?,?,?,?,?,?,?)
+                           ON CONFLICT(run_id, ad_id) DO UPDATE SET views=excluded.views,
+                           phone_views=excluded.phone_views, favorites=excluded.favorites""",
+                        (run_id, ad_id, ts, old["price_byn"], old["list_time"], old["paid"],
+                         vals["views"], vals["phone_views"], vals["favorites"]))
+    if targets and not got_any:
+        log.info("item pages gave no counters (Kufar may not expose them publicly)")
+    return alerts
+
+
+def _notify(s, alerts):
+    token, chat = s.get("telegram_token", "").strip(), s.get("telegram_chat_id", "").strip()
+    if not (token and chat and alerts):
+        return
+    text = "Kufar-радар\n" + "\n".join(alerts[:30])
+    try:
+        httpx.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                   data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"}, timeout=20)
+    except httpx.HTTPError as e:
+        log.warning("telegram: %s", e)
+
+
+def purge():
+    days = int(db.get_settings().get("retention_days") or 180)
+    limit = (datetime.now() - timedelta(days=days)).isoformat(sep=" ")
+    with db.tx() as con:
+        for table, col in (("snapshots", "ts"), ("positions", "ts"), ("query_totals", "ts"),
+                           ("events", "ts"), ("runs", "started_at")):
+            con.execute(f"DELETE FROM {table} WHERE {col} < ?", (limit,))
+        con.execute("DELETE FROM ads WHERE active=0 AND last_seen < ? AND is_mine=0", (limit,))
+    con = db.connect()
+    try:
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        con.execute("VACUUM")
+    finally:
+        con.close()
+    log.info("purge: removed data older than %s days", days)

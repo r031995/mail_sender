@@ -1,0 +1,16 @@
+# NUC: builds straight from GitHub (no git needed on the host).
+# Run from the folder with this file:  docker compose up -d --build
+# Data (database + logs) lives in ./data next to this file.
+services:
+  kufar-radar:
+    build:
+      context: https://github.com/r031995/mail_sender.git#claude/project-thread-i6fw23
+    image: kufar-radar:latest
+    container_name: kufar-radar
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Minsk
+    ports:
+      - "8795:8000"
+    volumes:
+      - ./data:/data
