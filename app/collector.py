@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import httpx
 
-from . import db
+from . import db, notify
 from .kufar import CabinetAuthError, Client, KufarBlocked, KufarError, jwt_from_setting, my_items
 
 log = logging.getLogger("collector")
@@ -84,8 +84,11 @@ def _run(trigger):
             if my_accounts != _ids(s["my_account_ids"]):
                 con.execute("UPDATE settings SET value=? WHERE key='my_account_ids'",
                             (",".join(sorted(my_accounts)),))
+            new_ids = set()
             for a in seen.values():
-                new_count += _upsert_ad(con, run_id, ts, a, baseline)
+                if _upsert_ad(con, run_id, ts, a, baseline):
+                    new_ids.add(a["ad_id"])
+            new_count += len(new_ids)
             for qid, (ads, total) in per_query.items():
                 prices = [a["price_byn"] for a in ads if a["price_byn"]]
                 con.execute("INSERT OR REPLACE INTO query_totals VALUES (?,?,?,?,?,?)",
@@ -94,7 +97,7 @@ def _run(trigger):
                 for a in ads:
                     con.execute("INSERT OR REPLACE INTO positions VALUES (?,?,?,?,?,?,?)",
                                 (run_id, qid, a["ad_id"], ts, a["position"], a["page"], a["paid"]))
-                alerts += _position_alerts(con, s, qid, run_id, ads, seen)
+                alerts += _position_alerts(con, s, qid, run_id, ads, seen, new_ids)
             # ads not seen for a while → gone
             limit = (datetime.fromisoformat(ts) - timedelta(days=GONE_AFTER_DAYS)).isoformat(sep=" ")
             for r in con.execute("SELECT ad_id, account_id, is_mine FROM ads WHERE active=1 AND last_seen < ?",
@@ -121,7 +124,7 @@ def _run(trigger):
                 db.set_settings({"cabinet_status": f"ошибка {now()[:16]}: {e}"})
                 errors.append(str(e))
                 if s.get("cabinet_status", "").startswith("ok"):
-                    alerts.append("🔑 " + str(e))
+                    alerts.append({"k": "error", "text": "Kufar не принял токен входа — вставь новый k_jwt в настройках радара, иначе просмотры и звонки не считаются."})
             except (KufarError, httpx.HTTPError, ValueError) as e:
                 db.set_settings({"cabinet_status": f"ошибка {now()[:16]}: {e}"})
                 errors.append(f"кабинет: {e}")
@@ -136,8 +139,8 @@ def _run(trigger):
         if errors:
             state["last_error"] = errors[0]
             if status == "error":
-                alerts.append(f"⚠️ Сбор не удался: {errors[0]}")
-        _notify(s, alerts)
+                alerts.append({"k": "error", "text": f"Сбор не удался: {errors[0]}"})
+        notify.notify_run(s, alerts)
         log.info("run %s %s: %s", run_id, status, msg)
         return {"status": status, "run_id": run_id, "ads": len(seen), "new": new_count, "errors": errors}
     except Exception as e:  # never kill the scheduler
@@ -200,24 +203,35 @@ def _upsert_ad(con, run_id, ts, a, baseline) -> int:
     return int(old is None and not baseline)
 
 
-def _position_alerts(con, s, qid, run_id, ads, seen):
+def _position_alerts(con, s, qid, run_id, ads, seen, new_ids):
+    """Per query: my best place crossing the top-N border (either way), and brand-new competitor ads landing in top-M."""
     alerts = []
     qname = con.execute("SELECT name FROM queries WHERE id=?", (qid,)).fetchone()["name"]
-    prev_run = con.execute("SELECT MAX(run_id) FROM positions WHERE query_id=? AND run_id<?", (qid, run_id)).fetchone()[0]
+    prev_run = con.execute("SELECT MAX(run_id) FROM positions WHERE query_id=? AND run_id<? AND run_id>0",
+                           (qid, run_id)).fetchone()[0]
     if not prev_run:
         return alerts
-    prev = {r["ad_id"]: r["position"] for r in
-            con.execute("SELECT ad_id, position FROM positions WHERE query_id=? AND run_id=?", (qid, prev_run))}
     top_n = int(s["notify_new_competitor_top"] or 0)
-    drop = int(s["notify_my_drop_below"] or 0)
-    for a in ads:
-        mine = seen[a["ad_id"]]["is_mine"]
-        p_old = prev.get(a["ad_id"])
-        if mine and drop and a["position"] > drop and (p_old is not None and p_old <= drop):
-            alerts.append(f"📉 «{qname}»: твоё «{a['subject'][:40]}» упало {p_old} → {a['position']}")
-        if not mine and top_n and a["position"] <= top_n and (p_old is None or p_old > top_n):
-            alerts.append(f"🆕 «{qname}»: в топ-{top_n} конкурент «{a['subject'][:40]}» "
-                          f"({a['price_byn'] or 'дог.'} р.) — место {a['position']}")
+    border = int(s["notify_my_drop_below"] or 0)
+    mine_now = [a for a in ads if seen[a["ad_id"]]["is_mine"]]
+    best_now = min(mine_now, key=lambda a: a["position"]) if mine_now else None
+    r = con.execute("""SELECT MIN(p.position) pos FROM positions p JOIN ads a ON a.ad_id=p.ad_id
+                       WHERE p.query_id=? AND p.run_id=? AND a.is_mine=1""", (qid, prev_run)).fetchone()
+    best_old = r["pos"] if r else None
+    if border and best_old is not None:
+        new_pos = best_now["position"] if best_now else None
+        subj = best_now["subject"] if best_now else ""
+        # at least 3 places of movement, so a 10 ↔ 11 wobble does not ping every run
+        if best_old <= border and (new_pos is None or (new_pos > border and new_pos - best_old >= 3)):
+            alerts.append({"k": "drop", "q": qname, "ad": subj or "—", "old": best_old,
+                           "new": new_pos if new_pos is not None else "дальше " + str(len(ads))})
+        elif new_pos is not None and new_pos <= border < best_old and best_old - new_pos >= 3:
+            alerts.append({"k": "rise", "q": qname, "ad": subj, "old": best_old, "new": new_pos})
+    if top_n:
+        for a in ads:
+            if a["ad_id"] in new_ids and not seen[a["ad_id"]]["is_mine"] and a["position"] <= top_n:
+                alerts.append({"k": "newcomp", "q": qname, "ad": a["subject"], "price": a["price_byn"],
+                               "pos": a["position"], "link": a["link"], "seller": a.get("seller")})
     return alerts
 
 
@@ -277,10 +291,8 @@ def _apply_counters(run_id, ad_id, info, my_ads, mine_hint=False):
             v, prev = vals[key], old[key]
             if v is not None and prev is not None and v > prev:
                 _event(con, ts, etype, a, v - prev, f"{prev} → {v}")
-                if etype == "calls" and old["is_mine"]:
-                    alerts.append(f"📞 «{(old['subject'] or '')[:40]}»: показов телефона +{v - prev} (всего {v})")
-                if etype == "msg" and old["is_mine"]:
-                    alerts.append(f"✉️ «{(old['subject'] or '')[:40]}»: новых сообщений +{v - prev}")
+                if etype in ("calls", "msg") and old["is_mine"]:
+                    alerts.append({"k": "call" if etype == "calls" else "msg", "ad": old["subject"], "n": v - prev, "total": v})
         con.execute("UPDATE ads SET views=COALESCE(?,views), phone_views=COALESCE(?,phone_views), "
                     "favorites=COALESCE(?,favorites), messages=COALESCE(?,messages) WHERE ad_id=?",
                     (vals["views"], vals["phone_views"], vals["favorites"], vals["messages"], ad_id))
@@ -291,18 +303,6 @@ def _apply_counters(run_id, ad_id, info, my_ads, mine_hint=False):
                     (run_id, ad_id, ts, old["price_byn"], old["list_time"], old["paid"],
                      vals["views"], vals["phone_views"], vals["favorites"], vals["messages"]))
     return alerts
-
-
-def _notify(s, alerts):
-    token, chat = s.get("telegram_token", "").strip(), s.get("telegram_chat_id", "").strip()
-    if not (token and chat and alerts):
-        return
-    text = "Kufar-радар\n" + "\n".join(alerts[:30])
-    try:
-        httpx.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                   data={"chat_id": chat, "text": text, "disable_web_page_preview": "true"}, timeout=20)
-    except httpx.HTTPError as e:
-        log.warning("telegram: %s", e)
 
 
 def purge():

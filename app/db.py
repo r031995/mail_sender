@@ -111,6 +111,9 @@ DEFAULT_SETTINGS = {
     "telegram_chat_id": "",
     "notify_new_competitor_top": "5",
     "notify_my_drop_below": "10",
+    "telegram_instant": "1",       # message after a run when something important happened
+    "telegram_daily_hour": "21",   # daily summary hour (Minsk); empty = off
+    "public_url": "http://192.168.1.90:8795",
     "request_delay_sec": "2.5",
     "proxy": "",
     "paused": "0",

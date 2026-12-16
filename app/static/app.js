@@ -418,9 +418,13 @@ async function pageSettings() {
   <div class="card space-b"><h2>Уведомления в Telegram</h2><div class="form">
     <label>Токен бота</label><div><input id="telegram_token" placeholder="${s.telegram_token_set ? 'сохранён — оставь пустым, чтобы не менять' : '123456:ABC… от @BotFather'}"></div>
     <label>Chat ID</label><div><input id="telegram_chat_id" value="${esc(s.telegram_chat_id)}"></div>
-    <label>Конкурент вошёл в топ-N</label><div><input type="number" id="notify_new_competitor_top" value="${esc(s.notify_new_competitor_top)}"><div class="hint">0 — не сообщать.</div></div>
-    <label>Моё упало ниже места</label><div><input type="number" id="notify_my_drop_below" value="${esc(s.notify_my_drop_below)}"><div class="hint">Также приходят новые показы телефона и ошибки сбора.</div></div>
-    <label></label><div><button type="button" class="btn sm" id="tg-test">Отправить проверку</button></div>
+    <label>Сообщать сразу после сбора</label><div><select id="telegram_instant"><option value="1">Да, если случилось важное</option><option value="0">Нет, только итоги дня</option></select>
+      <div class="hint">Важное: звонки и сообщения по твоим объявлениям, выход из первой N-ки поиска или возвращение в неё, новый конкурент сразу наверху, ошибки сбора. Если ничего такого не было, бот молчит.</div></div>
+    <label>Граница «хорошего» места</label><div><input type="number" id="notify_my_drop_below" value="${esc(s.notify_my_drop_below)}"><div class="hint">Например 10: придёт сообщение, если твоё объявление по запросу выпало из первой десятки или вернулось в неё. 0 — не сообщать.</div></div>
+    <label>Новый конкурент в первых N</label><div><input type="number" id="notify_new_competitor_top" value="${esc(s.notify_new_competitor_top)}"><div class="hint">Только совсем новые объявления, которые сразу оказались в первых N местах. 0 — не сообщать.</div></div>
+    <label>Итоги дня, час</label><div><input type="number" min="0" max="23" id="telegram_daily_hour" value="${esc(s.telegram_daily_hour)}"><div class="hint">Во сколько присылать сводку за сутки (по Минску). Пусто — не присылать.</div></div>
+    <label>Адрес радара для ссылки</label><div><input id="public_url" value="${esc(s.public_url)}"></div>
+    <label></label><div class="row"><button type="button" class="btn sm" id="tg-test">Прислать пример уведомления</button><button type="button" class="btn sm" id="tg-daily">Прислать итоги дня сейчас</button></div>
   </div></div>
   <div class="row settings-save"><button type="button" class="btn primary" id="save">Сохранить настройки</button></div>
   <div class="card space-b"><h2>Поисковые запросы</h2><div class="muted small hint-line">Вставь ссылку поиска Kufar с нужными фильтрами (регион, раздел, запрос). Сервис смотрит выдачу так же, как её видят покупатели.</div>
@@ -428,11 +432,12 @@ async function pageSettings() {
     ${qs.map(q => `<tr data-qid="${q.id}"><td><input type="checkbox" class="qen" aria-label="Вкл" ${q.enabled ? 'checked' : ''}></td><td><input class="qn" aria-label="Название" value="${esc(q.name)}"></td><td><input class="qu" aria-label="Ссылка" value="${esc(decodeURIComponent(q.url))}"></td><td><div class="row"><button type="button" class="btn sm qs">Сохранить</button><button type="button" class="btn sm ghost qd">Удалить</button></div></td></tr>`).join('')}
     <tr><td></td><td><input id="nq-n" placeholder="Название" aria-label="Название"></td><td><input id="nq-u" aria-label="Ссылка" placeholder="https://www.kufar.by/l/r~minsk/uslugi?query=…"></td><td><button type="button" class="btn sm" id="nq">Добавить</button></td></tr></tbody></table></div></div>
   <div class="card"><h2>Данные</h2><div class="row"><a class="btn sm" href="/api/export/ads.csv">Объявления CSV</a><a class="btn sm" href="/api/export/events.csv">События CSV</a><a class="btn sm" href="/api/export/positions.csv">Позиции CSV</a><a class="btn sm" href="/api/export/sellers.csv">Продавцы CSV</a><button type="button" class="btn sm ghost" id="purge">Очистить старое сейчас</button><span class="small dim" id="dbsize"></span></div></div>`;
-  for (const k of ['fetch_item_pages', 'item_pages_scope', 'paused']) $('#' + k).value = s[k];
-  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'my_account_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below'];
+  for (const k of ['fetch_item_pages', 'item_pages_scope', 'paused', 'telegram_instant']) $('#' + k).value = s[k];
+  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'my_account_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below', 'telegram_instant', 'telegram_daily_hour', 'public_url'];
   $('#save').onclick = async () => { const b = {}; keys.forEach(k => b[k] = $('#' + k).value.trim()); await api('/settings', { method: 'PUT', body: b }); toast('Настройки сохранены'); pageSettings(); };
   $('#clear-cookie') && ($('#clear-cookie').onclick = async () => { await api('/settings', { method: 'PUT', body: { clear_cookie: true } }); toast('Cookie удалена'); pageSettings(); });
-  $('#tg-test').onclick = async () => { await api('/test-telegram', { method: 'POST' }); toast('Отправлено (если токен и chat id верны)'); };
+  $('#tg-test').onclick = async () => { const r = await api('/test-telegram', { method: 'POST' }); toast(r.ok ? 'Пример отправлен в Telegram' : 'Telegram не принял сообщение: проверь токен и chat id'); };
+  $('#tg-daily').onclick = async () => { const r = await api('/test-daily', { method: 'POST' }); toast(r.ok ? 'Итоги дня отправлены' : 'Telegram не принял сообщение'); };
   $('#purge').onclick = async () => { await api('/purge', { method: 'POST' }); toast('Готово'); };
   $('#nq').onclick = async () => { try { await api('/queries', { method: 'POST', body: { name: $('#nq-n').value, url: $('#nq-u').value } }); pageSettings(); } catch (e) { toast(e.message); } };
   view.querySelectorAll('tr[data-qid]').forEach(tr => {

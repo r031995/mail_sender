@@ -12,7 +12,7 @@ from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import analytics, collector, db
+from . import analytics, collector, db, notify
 
 LOG_DIR = os.path.join(db.DATA_DIR, "logs")
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -50,6 +50,14 @@ def _scheduled():
     collector.run_once("schedule")
 
 
+def _daily():
+    if os.environ.get("DISABLE_SCHEDULER") == "1":
+        return
+    h = (db.get_settings().get("telegram_daily_hour") or "").strip()
+    if h.isdigit() and int(h) == datetime.now().hour:
+        notify.send_daily()
+
+
 def reschedule():
     minutes = max(15, int(db.get_settings()["interval_minutes"] or 120))
     job = scheduler.get_job("collect")
@@ -63,6 +71,7 @@ def _start():
                       minutes=max(15, int(db.get_settings()["interval_minutes"] or 120)),
                       next_run_time=datetime.now(), max_instances=1, coalesce=True, misfire_grace_time=600)
     scheduler.add_job(collector.purge, "cron", hour=4, minute=10, id="purge")
+    scheduler.add_job(_daily, "cron", minute=0, second=30, id="daily", misfire_grace_time=900)
     scheduler.start()
     log.info("started")
 
@@ -254,8 +263,20 @@ def settings_put(body: dict = Body(...)):
 
 @app.post("/api/test-telegram")
 def test_telegram():
-    collector._notify(db.get_settings(), ["Проверка связи ✅"])
-    return {"ok": True}
+    s = db.get_settings()
+    sample = [{"k": "call", "ad": "Ремонт компьютеров и ноутбуков. Выезд на дом", "n": 1, "total": 13},
+              {"k": "drop", "q": "ремонт ноутбуков", "ad": "Ремонт компьютеров и ноутбуков", "old": 8, "new": 14},
+              {"k": "newcomp", "q": "ремонт компьютеров", "ad": "Мастер по ремонту компьютеров", "price": 20,
+               "pos": 2, "link": "https://www.kufar.by/", "seller": "Пример"}]
+    ok = notify.send(s, "🧪 <b>Проверка связи.</b> Так будут выглядеть уведомления (пример, не настоящие данные):\n\n"
+                     + notify.format_run(sample, s))
+    return {"ok": ok}
+
+
+@app.post("/api/test-daily")
+def test_daily():
+    s = db.get_settings()
+    return {"ok": notify.send(s, notify.daily_text(s))}
 
 
 @app.post("/api/purge")
