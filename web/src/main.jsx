@@ -20,7 +20,7 @@ import CampaignEdit from './pages/CampaignEdit';
 import CampaignView from './pages/CampaignView';
 import InboxPage from './pages/Inbox';
 import Contacts from './pages/Contacts';
-import Templates from './pages/Templates';
+import Templates, { TemplatePreviewPage } from './pages/Templates';
 import TemplateEdit from './pages/TemplateEdit';
 import Mailboxes from './pages/Mailboxes';
 import SettingsPage from './pages/Settings';
@@ -49,6 +49,7 @@ function App() {
       <Routes>
         <Route path="/setup" element={<Setup />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/preview/:id" element={<TemplatePreviewPage />} />
         <Route element={<Gate />}>
           <Route index element={<Dashboard />} />
           <Route path="campaigns" element={<Campaigns />} />
