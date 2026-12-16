@@ -221,10 +221,16 @@ r.delete('/templates/:id', wrap(async (req, res) => {
   if (db.prepare('SELECT 1 FROM campaign_steps WHERE template_id=?').get(req.params.id)) throw new Error('Шаблон используется в кампании');
   db.prepare('DELETE FROM templates WHERE id=?').run(req.params.id); res.json({ ok: true });
 }));
+// Что фильтр узнает об отправителе: ящики, лимиты, заголовки и история рассылок
+function spamContext() {
+  const pub = getSetting('publicUrl') || ''; const mode = getSetting('unsubHeader') || 'html';
+  const st = db.prepare(`SELECT (SELECT COUNT(*) FROM messages WHERE direction='out' AND campaign_id IS NOT NULL) sent, (SELECT COUNT(*) FROM messages WHERE direction='out' AND status='bounced') bounced, (SELECT COUNT(DISTINCT contact_id) FROM messages WHERE direction='in' AND COALESCE(label,'')<>'refused') replied, (SELECT COUNT(DISTINCT contact_id) FROM messages WHERE direction='in' AND label='refused') + (SELECT COUNT(*) FROM contacts WHERE status='unsubscribed') refused`).get();
+  return { mailboxes: db.prepare('SELECT email, daily_limit, enabled FROM mailboxes').all(), listUnsubscribe: mode === 'all', unsubDyn: /duckdns|no-ip|ddns|hopto|zapto|ngrok/i.test(pub), stats: st };
+}
 const sampleContact = id => (id && db.prepare('SELECT * FROM contacts WHERE id=?').get(id)) || { company: 'ООО «Пример»', type: 'Офис компании', district: 'Ленинский', email: 'info@example.by' };
 r.post('/templates/preview', (req, res) => {
   const tpl = req.body.template; const out = renderTemplate(tpl, sampleContact(req.body.contactId), { unsubscribeUrl: tpl.format === 'html' && getSetting('publicUrl') ? getSetting('publicUrl') + '/u/demo' : null });
-  res.json({ ...out, spam: spamCheck({ ...out, format: tpl.format }) });
+  res.json({ ...out, spam: spamCheck({ ...out, format: tpl.format, tpl, ctx: spamContext() }) });
 });
 r.post('/templates/test-send', wrap(async (req, res) => {
   const m = db.prepare('SELECT * FROM mailboxes WHERE id=?').get(req.body.mailboxId); if (!m) throw new Error('Выберите ящик');
@@ -348,13 +354,13 @@ r.post('/inbox/check', wrap(async (req, res) => res.json(await checkInbox())));
 // ===== Настройки =====
 r.get('/settings', (req, res) => {
   const t = getSetting('telegram');
-  res.json({ brand: getSetting('brand'), telegram: { ...t, botToken: t.botToken ? '••••' + t.botToken.slice(-4) : '' }, notifyEmail: getSetting('notifyEmail'), stopWords: getSetting('stopWords'), publicUrl: getSetting('publicUrl'), checkMinutes: getSetting('checkMinutes'), legacy: legacyAvailable(LEGACY_DB) && !db.prepare(`SELECT 1 FROM contacts WHERE source='OpenStreetMap' LIMIT 1`).get() });
+  res.json({ brand: getSetting('brand'), telegram: { ...t, botToken: t.botToken ? '••••' + t.botToken.slice(-4) : '' }, notifyEmail: getSetting('notifyEmail'), stopWords: getSetting('stopWords'), publicUrl: getSetting('publicUrl'), unsubHeader: getSetting('unsubHeader'), checkMinutes: getSetting('checkMinutes'), legacy: legacyAvailable(LEGACY_DB) && !db.prepare(`SELECT 1 FROM contacts WHERE source='OpenStreetMap' LIMIT 1`).get() });
 });
 r.put('/settings', (req, res) => {
   const b = req.body;
   if (b.brand) setSetting('brand', { ...getSetting('brand'), ...b.brand });
   if (b.telegram) { const cur = getSetting('telegram'); const t = { ...cur, ...b.telegram }; if (!b.telegram.botToken || b.telegram.botToken.startsWith('••••')) t.botToken = cur.botToken; setSetting('telegram', t); }
-  for (const k of ['notifyEmail', 'stopWords', 'publicUrl', 'checkMinutes']) if (k in b) setSetting(k, b[k]);
+  for (const k of ['notifyEmail', 'stopWords', 'publicUrl', 'unsubHeader', 'checkMinutes']) if (k in b) setSetting(k, b[k]);
   res.json({ ok: true });
 });
 r.post('/settings/telegram/chats', wrap(async (req, res) => res.json(await telegramFindChat(req.body.botToken && !req.body.botToken.startsWith('••••') ? req.body.botToken : getSetting('telegram').botToken))));

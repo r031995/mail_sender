@@ -108,9 +108,10 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section icon={ShieldCheck} title="Доставляемость" footer={<Button variant="primary" icon={Save} loading={busy === 'deliv'} onClick={() => save('deliv', ['stopWords', 'publicUrl', 'checkMinutes'])}>Сохранить</Button>}>
+          <Section icon={ShieldCheck} title="Доставляемость" footer={<Button variant="primary" icon={Save} loading={busy === 'deliv'} onClick={() => save('deliv', ['stopWords', 'publicUrl', 'unsubHeader', 'checkMinutes'])}>Сохранить</Button>}>
             <div className="space-y-4">
               <Field label="Стоп-слова в ответах" hint="Регулярное выражение. Если ответ похож на отказ, контакт помечается «Отказ», и ему больше не пишем."><Input value={s.stopWords || ''} onChange={e => setS({ ...s, stopWords: e.target.value })} /></Field>
+              <Field label="Заголовок «Отписаться» в почтовике" hint="Gmail и Яндекс показывают кнопку отписки у писем с этим заголовком. Его ставят массовые рассылки, поэтому личное простое письмо с ним выглядит как рассылка и чаще попадает в спам."><Select value={s.unsubHeader || 'html'} onChange={e => setS({ ...s, unsubHeader: e.target.value })}><option value="html">Только в письмах с дизайном (рекомендуется)</option><option value="all">Во всех письмах</option><option value="none">Не ставить</option></Select></Field>
               <Field label="Адрес страницы отписки" hint="Внешний адрес, проброшенный на порт 8781 (там открыта только отписка, админка недоступна). Используется в заголовке «Отписаться» у всех писем и в подвале писем с дизайном. Пусто — отписка только ответом на письмо."><Input value={s.publicUrl || ''} onChange={e => setS({ ...s, publicUrl: e.target.value })} placeholder="https://unsubscribe.r031995.duckdns.org" /></Field>
               <Field label="Проверять почту каждые, мин"><Input type="number" min={2} className="w-28" value={s.checkMinutes || 10} onChange={e => setS({ ...s, checkMinutes: +e.target.value })} /></Field>
             </div>

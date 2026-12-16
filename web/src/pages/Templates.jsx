@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Plus, Copy, Trash2, LayoutTemplate, AlignLeft, Pencil, ExternalLink, Monitor, Smartphone, Shuffle, Search, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { get, post, del, fmt } from '../lib/api';
+import { SpamScore } from '../components/SpamScore';
 import { Card, Button, Badge, Loading, Empty, PageHeader, Input, Tabs, Confirm, Spinner, useAsync, cx } from '../components/ui';
 
 // Короткая выдержка из письма для списка: первый вариант из {а|б}, без приветствия и переменных
@@ -12,7 +13,6 @@ function excerpt(t) {
   return x.split(/\n+/).map(l => l.trim()).filter(l => l && !/^(здравствуйте|добрый день)/i.test(l)).join(' ').replace(/^(Здравствуйте|Добрый день)[^!]*!\s*/i, '').slice(0, 90) || 'Пустое письмо';
 }
 const byName = (a, b) => a.name.localeCompare(b.name, 'ru', { numeric: true });
-const GRADE = { good: ['green', 'хорошо'], ok: ['amber', 'есть замечания'], bad: ['red', 'риск спама'] };
 
 // Предпросмотр письма: тема, отправитель и само письмо так, как его увидит получатель
 function useRender(tpl, seed) {
@@ -37,7 +37,6 @@ function Preview({ t, onBack, onDeleted }) {
   const nav = useNavigate();
   const [device, setDevice] = useState('desktop'); const [seed, setSeed] = useState(0); const [ask, setAsk] = useState(false);
   const r = useRender(t, seed);
-  const grade = r?.spam && GRADE[r.spam.grade];
   return (
     <Card className="min-w-0 overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -46,7 +45,7 @@ function Preview({ t, onBack, onDeleted }) {
           <h2 className="text-[22px] leading-tight">{t.name}</h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-ink-3">
             <Badge tone={t.format === 'html' ? 'violet' : 'gray'}>{t.format === 'html' ? 'С дизайном' : 'Простой текст'}</Badge>
-            {grade && <Badge tone={grade[0]}><ShieldCheck className="size-3" />{r.spam.score}/100, {grade[1]}</Badge>}
+            <SpamScore spam={r?.spam} />
             <span>{t.used ? `Используется в ${t.used} ${t.used === 1 ? 'кампании' : 'кампаниях'}` : 'Не используется'}</span>
             <span>Изменено {fmt.date(t.updated_at)}</span>
           </div>

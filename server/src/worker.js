@@ -113,7 +113,10 @@ async function sendStep(m, { c, e }) {
   const r = renderTemplate(tpl, contact, { unsubscribeUrl });
   const asReply = e.step > 0 && step.as_reply && e.thread_message_id;
   const subject = asReply ? 'Re: ' + (e.thread_subject || r.subject).replace(/^Re:\s*/i, '') : r.subject;
-  const headers = unsubscribeUrl ? { 'List-Unsubscribe': `<${unsubscribeUrl}>, <mailto:${m.email}?subject=unsubscribe>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : { 'List-Unsubscribe': `<mailto:${m.email}?subject=unsubscribe>` };
+  // Простое письмо выглядит личным: заголовок массовой рассылки ему вредит (см. настройку unsubHeader)
+  const mode = getSetting('unsubHeader') || 'html';
+  const wantHeader = mode === 'all' || (mode === 'html' && tpl.format === 'html');
+  const headers = !wantHeader ? {} : unsubscribeUrl ? { 'List-Unsubscribe': `<${unsubscribeUrl}>, <mailto:${m.email}?subject=unsubscribe>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : { 'List-Unsubscribe': `<mailto:${m.email}?subject=unsubscribe>` };
   try {
     const info = await sendRaw(m, { to: contact.email, subject, text: r.text, html: r.html, inReplyTo: asReply ? e.thread_message_id : undefined, references: asReply ? [e.thread_message_id] : undefined, headers });
     tx(() => {

@@ -88,6 +88,8 @@ const SETTING_DEFAULTS = {
   notifyEmail: '',
   stopWords: 'не надо|не нужно|не интерес|неинтерес|не пишите|удалите|отпиш|unsubscribe|спам|не актуально|неактуально',
   publicUrl: '',
+  // Заголовок List-Unsubscribe: html — только в письмах с дизайном, all — во всех, none — нигде
+  unsubHeader: 'html',
   checkMinutes: 10,
 };
 export function getSetting(key) {

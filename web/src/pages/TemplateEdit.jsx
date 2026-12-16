@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Save, Send, Monitor, Smartphone, GripVertical, Trash2, ChevronUp, ChevronDown, Plus, Image, Type, Heading, MousePointerClick, Minus, MoveVertical, PenLine, PanelTop, PanelBottom, ShieldCheck, AlertTriangle, Info, Braces, Smile, GalleryHorizontal, Tag, LayoutGrid, ListOrdered } from 'lucide-react';
 import { toast } from 'sonner';
 import { get, post, put } from '../lib/api';
+import { SpamScore, SpamDetails } from '../components/SpamScore';
 import { Card, CardHeader, Button, Input, Textarea, Select, Field, Modal, Loading, PageHeader, Badge, Tabs, Toggle, Seven, cx } from '../components/ui';
 
 const BLOCKS = {
@@ -140,8 +141,6 @@ export default function TemplateEdit() {
     } catch (e) { toast.error(e.message); } finally { setSaving(false); }
   }
   const spam = prev?.spam;
-  const gradeTone = spam ? { good: 'green', ok: 'amber', bad: 'red' }[spam.grade] : 'gray';
-  const gradeName = spam ? { good: 'хорошо', ok: 'терпимо', bad: 'плохо' }[spam.grade] : '';
 
   return (
     <>
@@ -222,15 +221,8 @@ export default function TemplateEdit() {
           </Card>
           {spam && (
             <Card>
-              <CardHeader title={<span className="flex items-center gap-2"><ShieldCheck className="size-4" />Проверка на спам</span>} actions={<Badge tone={gradeTone}>{spam.score}/100, {gradeName}</Badge>} />
-              <div className="space-y-2 px-5 py-4">
-                {spam.tips.map((x, i) => (
-                  <div key={i} className="flex gap-2 text-[13px]">
-                    {x.level === 'bad' || x.level === 'high' ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-500" /> : x.level === 'warn' || x.level === 'mid' ? <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" /> : x.level === 'ok' ? <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" /> : <Info className="mt-0.5 size-4 shrink-0 text-ink-3" />}
-                    <span className="text-ink-2">{x.msg}</span>
-                  </div>
-                ))}
-              </div>
+              <CardHeader title={<span className="flex items-center gap-2"><ShieldCheck className="size-4" />Проверка на спам</span>} actions={<SpamScore spam={spam} align="right" />} />
+              <div className="px-3 py-3"><SpamDetails spam={spam} /></div>
             </Card>
           )}
         </div>
