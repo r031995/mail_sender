@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Users, Filter, Mail, Clock, Rocket, CornerDownRight, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, X, Shuffle, Users, Filter, Mail, Clock, Rocket, CornerDownRight, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import AudienceNote from '../components/AudienceNote';
 import { get, post, put, fmt } from '../lib/api';
 import { DAYS } from '../lib/labels';
 import { Card, CardHeader, Button, Input, Select, Field, Toggle, Badge, Loading, PageHeader, cx, celebrate } from '../components/ui';
 
-const EMPTY = { name: '', audience: { lists: [], segments: [] }, mailbox_ids: [], schedule: { days: [1, 2, 3, 4, 5], start: '09:30', end: '17:30', delayMin: 6, delayMax: 18 }, daily_cap: 0, stop_on_reply: true, skip_contacted_days: 30, steps: [{ template_id: null, delay_days: 0, as_reply: false }] };
+const EMPTY = { name: '', audience: { lists: [], segments: [] }, mailbox_ids: [], schedule: { days: [1, 2, 3, 4, 5], start: '09:30', end: '17:30', delayMin: 6, delayMax: 18 }, daily_cap: 0, stop_on_reply: true, skip_contacted_days: 30, steps: [{ template_ids: [null], delay_days: 0, as_reply: false }] };
 
 function Chip({ active, onClick, children, color }) {
   return <button type="button" onClick={onClick} className={cx('press inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px]', active ? 'border-accent bg-accent-soft text-ink' : 'border-line text-ink-2 hover:border-ink-3')}>
@@ -20,7 +20,7 @@ export default function CampaignEdit() {
   useEffect(() => {
     Promise.all([get('/lists'), get('/segments'), get('/templates'), get('/mailboxes'), id ? get(`/campaigns/${id}`) : null]).then(([lists, segments, templates, mb, camp]) => {
       setRefs({ lists, segments, templates, mailboxes: mb.items });
-      setC(camp ? { ...camp, stop_on_reply: !!camp.stop_on_reply, steps: camp.steps.map(s => ({ ...s, as_reply: !!s.as_reply })) } : { ...EMPTY, mailbox_ids: mb.items.filter(m => m.enabled).map(m => m.id), steps: [{ template_id: templates.find(t => t.format === 'plain')?.id || null, delay_days: 0, as_reply: false }] });
+      setC(camp ? { ...camp, stop_on_reply: !!camp.stop_on_reply, steps: camp.steps.map(s => ({ ...s, as_reply: !!s.as_reply, template_ids: s.template_ids?.length ? s.template_ids : [s.template_id || null] })) } : { ...EMPTY, mailbox_ids: mb.items.filter(m => m.enabled).map(m => m.id), steps: [{ template_ids: [templates.find(t => t.format === 'plain')?.id || null], delay_days: 0, as_reply: false }] });
     });
   }, [id]);
   useEffect(() => { if (!c) return; const t = setTimeout(() => post('/campaigns/audience-count', { audience: c.audience, skip_contacted_days: c.skip_contacted_days, id }).then(r => { setCount(r.count); setBd(r); }), 250); return () => clearTimeout(t); }, [c?.audience, c?.skip_contacted_days]);
@@ -79,18 +79,28 @@ export default function CampaignEdit() {
                       {i === 0 && <span className="text-sm text-ink-2">Первое письмо</span>}
                       {i > 0 && <Button variant="ghost" size="icon" icon={Trash2} className="ml-auto" onClick={() => set({ steps: c.steps.filter((_, k) => k !== i) })} aria-label="Удалить шаг" />}
                     </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <Select className="max-w-sm flex-1" value={s.template_id || ''} onChange={e => setStep(i, { template_id: +e.target.value || null })}>
-                        <option value="">Выберите письмо…</option>
-                        {refs.templates.map(t => <option key={t.id} value={t.id}>{t.name}{t.format === 'html' ? ' (HTML)' : ''}</option>)}
-                      </Select>
-                      {s.template_id && <Link to={`/templates/${s.template_id}`} className="text-[13px] text-accent">Открыть</Link>}
-                      {i > 0 && <Toggle checked={s.as_reply} onChange={v => setStep(i, { as_reply: v })} label={<span className="flex items-center gap-1 text-[13px] text-ink-2"><CornerDownRight className="size-3.5" />ответом в той же переписке</span>} />}
+                    <div className="mt-3 flex flex-col gap-2">
+                      {s.template_ids.map((tid, k) => (
+                        <div key={k} className="flex flex-wrap items-center gap-3">
+                          {s.template_ids.length > 1 && <span className="w-[4.5rem] shrink-0 text-[13px] text-ink-3 tabular">Вариант {k + 1}</span>}
+                          <Select className="max-w-sm flex-1" value={tid || ''} onChange={e => setStep(i, { template_ids: s.template_ids.map((x, n) => n === k ? (+e.target.value || null) : x) })}>
+                            <option value="">Выберите письмо…</option>
+                            {refs.templates.filter(t => t.id === tid || !s.template_ids.includes(t.id)).map(t => <option key={t.id} value={t.id}>{t.name}{t.format === 'html' ? ' (HTML)' : ''}</option>)}
+                          </Select>
+                          {tid && <Link to={`/templates/${tid}`} className="text-[13px] text-accent">Открыть</Link>}
+                          {s.template_ids.length > 1 && <Button variant="ghost" size="icon" icon={X} onClick={() => setStep(i, { template_ids: s.template_ids.filter((_, n) => n !== k) })} aria-label="Убрать вариант" title="Убрать вариант" />}
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        {s.template_ids.length < refs.templates.length && <button type="button" className="press inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline" onClick={() => setStep(i, { template_ids: [...s.template_ids, null] })}><Shuffle className="size-3.5" />Ещё вариант письма</button>}
+                        {i > 0 && <Toggle checked={s.as_reply} onChange={v => setStep(i, { as_reply: v })} label={<span className="flex items-center gap-1 text-[13px] text-ink-2"><CornerDownRight className="size-3.5" />ответом в той же переписке</span>} />}
+                      </div>
+                      {s.template_ids.length > 1 && <p className="text-xs text-ink-3">{i === 0 ? 'Каждому получателю уйдёт одно письмо из вариантов, поровну на всех. При повторной отправке компания получит вариант, которого ещё не видела.' : 'Напоминание подбирается по номеру варианта первого письма: кто получил вариант 1, получит напоминание 1.'}</p>}
                     </div>
                   </li>
                 ))}
               </ol>
-              <Button size="sm" icon={Plus} className="mt-3" onClick={() => set({ steps: [...c.steps, { template_id: null, delay_days: 4, as_reply: true }] })}>Добавить напоминание</Button>
+              <Button size="sm" icon={Plus} className="mt-3" onClick={() => set({ steps: [...c.steps, { template_ids: [null], delay_days: 4, as_reply: true }] })}>Добавить напоминание</Button>
             </div>
           </Card>
 

@@ -60,6 +60,11 @@ const MIGRATIONS = [
 
   CREATE TABLE events (id INTEGER PRIMARY KEY, at TEXT, kind TEXT, text TEXT, campaign_id INTEGER, contact_id INTEGER, mailbox_id INTEGER);
   `,
+  // Несколько писем в одном шаге: получатели получают их по очереди
+  `ALTER TABLE campaign_steps ADD COLUMN template_ids TEXT;
+  ALTER TABLE enrollments ADD COLUMN variant INTEGER;
+  ALTER TABLE messages ADD COLUMN template_id INTEGER;
+  UPDATE campaign_steps SET template_ids = json_array(template_id) WHERE template_id IS NOT NULL;`,
 ];
 
 db.exec('CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY)');
@@ -72,6 +77,9 @@ MIGRATIONS.forEach((sql, i) => {
 export const now = () => new Date().toISOString();
 export const today = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: process.env.TZ || 'Europe/Minsk' });
 export const J = (s, d = null) => { try { return s == null ? d : JSON.parse(s); } catch { return d; } };
+
+// Все варианты писем шага (template_ids), с запасным вариантом из старого template_id
+export const stepTemplates = s => { const a = J(s?.template_ids, null); return Array.isArray(a) && a.length ? a.filter(Boolean).map(Number) : s?.template_id ? [s.template_id] : []; };
 
 export function tx(fn) {
   db.exec('BEGIN');

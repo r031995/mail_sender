@@ -1,7 +1,7 @@
 // Фоновая отправка писем кампаний и проверка входящих ответов.
 import crypto from 'node:crypto';
 import { simpleParser } from 'mailparser';
-import { db, now, today, J, getSetting, setSetting, logEvent, tx } from './db.js';
+import { db, now, today, J, getSetting, setSetting, logEvent, tx, stepTemplates } from './db.js';
 import { sendRaw, imapClient, telegram } from './lib/mail.js';
 import { renderTemplate } from './lib/render.js';
 import { audienceContactIds } from './lib/segments.js';
@@ -98,7 +98,7 @@ function pickJob(m) {
   return null;
 }
 
-async function sendStep(m, { c, e }) {
+export async function sendStep(m, { c, e }) {
   const steps = db.prepare('SELECT * FROM campaign_steps WHERE campaign_id=? ORDER BY position').all(c.id);
   const step = steps[e.step];
   const contact = db.prepare('SELECT * FROM contacts WHERE id=?').get(e.contact_id);
@@ -106,7 +106,21 @@ async function sendStep(m, { c, e }) {
     db.prepare(`UPDATE enrollments SET status=?, finished_at=? WHERE id=?`).run(contact && contact.status !== 'active' ? 'stopped' : 'done', now(), e.id);
     return;
   }
-  const tpl = db.prepare('SELECT * FROM templates WHERE id=?').get(step.template_id);
+  // Вариант письма: в первом шаге берём тот, что отправлялся реже всего; в напоминаниях тот же номер варианта
+  const ids = stepTemplates(step);
+  let variant = e.variant;
+  if (variant == null) {
+    const counts = ids.map(t => db.prepare(`SELECT COUNT(*) n FROM enrollments WHERE campaign_id=? AND variant IS NOT NULL AND variant=?`).get(c.id, ids.indexOf(t)).n);
+    // При повторной отправке тому же контакту стараемся дать письмо, которое он ещё не получал
+    const seen = new Set(db.prepare(`SELECT template_id FROM messages WHERE campaign_id=? AND contact_id=? AND direction='out' AND step=0`).all(c.id, contact.id).map(x => x.template_id));
+    let cand = ids.map((t, k) => k).filter(k => !seen.has(ids[k]));
+    if (!cand.length) cand = ids.map((t, k) => k);
+    const min = Math.min(...cand.map(k => counts[k]));
+    const pool = cand.filter(k => counts[k] === min);
+    variant = pool[Math.floor(Math.random() * pool.length)] ?? 0;
+  }
+  const tplId = ids.length ? ids[variant % ids.length] : null;
+  const tpl = tplId && db.prepare('SELECT * FROM templates WHERE id=?').get(tplId);
   if (!tpl) { logEvent('error', `Кампания «${c.name}»: у шага ${e.step + 1} нет шаблона`, { campaign_id: c.id }); db.prepare(`UPDATE campaigns SET status='paused' WHERE id=?`).run(c.id); return; }
   const pub = getSetting('publicUrl');
   const unsubscribeUrl = pub ? `${pub.replace(/\/$/, '')}/u/${unsubToken(contact.id)}` : null;
@@ -120,11 +134,11 @@ async function sendStep(m, { c, e }) {
   try {
     const info = await sendRaw(m, { to: contact.email, subject, text: r.text, html: r.html, inReplyTo: asReply ? e.thread_message_id : undefined, references: asReply ? [e.thread_message_id] : undefined, headers });
     tx(() => {
-      db.prepare(`INSERT INTO messages(direction,campaign_id,step,enrollment_id,contact_id,mailbox_id,from_addr,to_addr,subject,body_text,body_html,message_id,in_reply_to,status,is_read,at) VALUES('out',?,?,?,?,?,?,?,?,?,?,?,?,'sent',1,?)`)
-        .run(c.id, e.step, e.id, contact.id, m.id, m.email, contact.email, subject, r.text, r.html, info.messageId, asReply ? e.thread_message_id : null, now());
+      db.prepare(`INSERT INTO messages(direction,campaign_id,step,enrollment_id,contact_id,mailbox_id,from_addr,to_addr,subject,body_text,body_html,message_id,in_reply_to,status,is_read,at,template_id) VALUES('out',?,?,?,?,?,?,?,?,?,?,?,?,'sent',1,?,?)`)
+        .run(c.id, e.step, e.id, contact.id, m.id, m.email, contact.email, subject, r.text, r.html, info.messageId, asReply ? e.thread_message_id : null, now(), tpl.id);
       const next = steps[e.step + 1];
-      db.prepare(`UPDATE enrollments SET mailbox_id=?, step=?, status=?, next_at=?, thread_message_id=COALESCE(thread_message_id, ?), thread_subject=COALESCE(thread_subject, ?), finished_at=? WHERE id=?`)
-        .run(m.id, e.step + 1, next ? 'active' : 'done', next ? new Date(Date.now() + (next.delay_days || 0) * 864e5).toISOString() : null, info.messageId, subject, next ? null : now(), e.id);
+      db.prepare(`UPDATE enrollments SET variant=?, mailbox_id=?, step=?, status=?, next_at=?, thread_message_id=COALESCE(thread_message_id, ?), thread_subject=COALESCE(thread_subject, ?), finished_at=? WHERE id=?`)
+        .run(variant, m.id, e.step + 1, next ? 'active' : 'done', next ? new Date(Date.now() + (next.delay_days || 0) * 864e5).toISOString() : null, info.messageId, subject, next ? null : now(), e.id);
       db.prepare('UPDATE contacts SET last_contacted_at=? WHERE id=?').run(now(), contact.id);
       db.prepare(`UPDATE mailboxes SET last_error=NULL WHERE id=?`).run(m.id);
     });
@@ -137,7 +151,7 @@ async function sendStep(m, { c, e }) {
       tx(() => {
         db.prepare(`UPDATE enrollments SET status='bounced', finished_at=? WHERE id=?`).run(now(), e.id);
         db.prepare(`UPDATE contacts SET status='bounced' WHERE id=?`).run(contact.id);
-        db.prepare(`INSERT INTO messages(direction,campaign_id,step,enrollment_id,contact_id,mailbox_id,from_addr,to_addr,subject,status,error,at) VALUES('out',?,?,?,?,?,?,?,?,'bounced',?,?)`).run(c.id, e.step, e.id, contact.id, m.id, m.email, contact.email, subject, msg.slice(0, 500), now());
+        db.prepare(`INSERT INTO messages(direction,campaign_id,step,enrollment_id,contact_id,mailbox_id,from_addr,to_addr,subject,status,error,at,template_id) VALUES('out',?,?,?,?,?,?,?,?,'bounced',?,?,?)`).run(c.id, e.step, e.id, contact.id, m.id, m.email, contact.email, subject, msg.slice(0, 500), now(), tpl.id);
       });
       logEvent('bounce', `${contact.email}: ${msg}`, { campaign_id: c.id, contact_id: contact.id, mailbox_id: m.id });
     } else {

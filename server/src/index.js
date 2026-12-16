@@ -4,7 +4,7 @@ import multer from 'multer';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { db, now, J, tx, getSetting, setSetting, logEvent, applyBrandKit } from './db.js';
+import { db, now, J, tx, getSetting, setSetting, logEvent, applyBrandKit, stepTemplates } from './db.js';
 import * as auth from './lib/auth.js';
 import { PRESETS, presetFor, testMailbox, sendRaw, telegram, telegramFindChat } from './lib/mail.js';
 import { renderTemplate } from './lib/render.js';
@@ -202,7 +202,7 @@ r.post('/segments/preview', (req, res) => {
 
 // ===== Шаблоны писем =====
 const tplOut = t => t && ({ ...t, blocks: J(t.blocks, []) });
-r.get('/templates', (req, res) => res.json(db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM campaign_steps s WHERE s.template_id=t.id) used FROM templates t ORDER BY t.updated_at DESC`).all().map(tplOut)));
+r.get('/templates', (req, res) => res.json(db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM campaign_steps s WHERE s.template_id=t.id OR EXISTS(SELECT 1 FROM json_each(COALESCE(s.template_ids,'[]')) j WHERE j.value=t.id)) used FROM templates t ORDER BY t.updated_at DESC`).all().map(tplOut)));
 r.get('/templates/:id', (req, res) => { const t = db.prepare('SELECT * FROM templates WHERE id=?').get(req.params.id); t ? res.json(tplOut(t)) : res.sendStatus(404); });
 r.post('/templates', (req, res) => {
   const b = req.body;
@@ -218,7 +218,7 @@ r.post('/templates/:id/duplicate', (req, res) => {
   res.json({ id: Number(db.prepare('INSERT INTO templates(name,format,subjects,preheader,body_text,blocks,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run(t.name + ' (копия)', t.format, t.subjects, t.preheader, t.body_text, t.blocks, now(), now()).lastInsertRowid) });
 });
 r.delete('/templates/:id', wrap(async (req, res) => {
-  if (db.prepare('SELECT 1 FROM campaign_steps WHERE template_id=?').get(req.params.id)) throw new Error('Шаблон используется в кампании');
+  if (db.prepare(`SELECT 1 FROM campaign_steps s WHERE s.template_id=?1 OR EXISTS(SELECT 1 FROM json_each(COALESCE(s.template_ids,'[]')) j WHERE j.value=?1)`).get(+req.params.id)) throw new Error('Шаблон используется в кампании');
   db.prepare('DELETE FROM templates WHERE id=?').run(req.params.id); res.json({ ok: true });
 }));
 // Что фильтр узнает об отправителе: ящики, лимиты, заголовки и история рассылок
@@ -253,8 +253,17 @@ r.get('/campaigns', (req, res) => res.json(db.prepare('SELECT * FROM campaigns O
 r.get('/campaigns/:id', (req, res) => {
   const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(req.params.id); if (!c) return res.sendStatus(404);
   const steps = db.prepare('SELECT s.*, t.name template_name, t.format FROM campaign_steps s LEFT JOIN templates t ON t.id=s.template_id WHERE s.campaign_id=? ORDER BY position').all(c.id);
+  const tname = db.prepare('SELECT name, format FROM templates WHERE id=?');
+  steps.forEach(s => { s.template_ids = stepTemplates(s); s.variants = s.template_ids.map(t => ({ id: t, ...(tname.get(t) || { name: 'Письмо удалено' }) })); });
   const funnel = steps.map((s, i) => ({
     step: i, name: s.template_name,
+    variants: s.template_ids.length > 1 || db.prepare(`SELECT 1 FROM messages WHERE campaign_id=? AND step=? AND direction='out' AND template_id IS NOT NULL AND template_id<>? LIMIT 1`).get(c.id, i, s.template_ids[0] || 0)
+      ? db.prepare(`SELECT o.template_id id, COALESCE(t.name,'Письмо удалено') name, COUNT(*) sent,
+          SUM(CASE WHEN EXISTS(SELECT 1 FROM messages x WHERE x.direction='in' AND x.enrollment_id=o.enrollment_id AND x.step=o.step AND COALESCE(x.label,'')<>'refused') THEN 1 ELSE 0 END) replied
+          FROM messages o LEFT JOIN templates t ON t.id=o.template_id WHERE o.campaign_id=? AND o.step=? AND o.direction='out' AND o.status='sent' AND o.template_id IS NOT NULL GROUP BY o.template_id`).all(c.id, i)
+          .concat(s.template_ids.map(t => ({ id: t, name: tname.get(t)?.name || 'Письмо удалено', sent: 0, replied: 0 })))
+          .filter((v, k, a) => a.findIndex(x => x.id === v.id) === k)
+      : null,
     sent: db.prepare(`SELECT COUNT(*) n FROM messages WHERE campaign_id=? AND direction='out' AND step=? AND status='sent'`).get(c.id, i).n,
     replied: db.prepare(`SELECT COUNT(DISTINCT contact_id) n FROM messages WHERE campaign_id=? AND direction='in' AND step=? AND COALESCE(label,'')<>'refused'`).get(c.id, i).n,
   }));
@@ -281,7 +290,10 @@ function saveCampaign(id, b) {
       const sentSteps = db.prepare(`SELECT MAX(step) m FROM messages WHERE campaign_id=?`).get(id).m;
       if (sentSteps != null && b.steps.length <= sentSteps) throw new Error('Нельзя удалить шаги, по которым уже отправлены письма');
       db.prepare('DELETE FROM campaign_steps WHERE campaign_id=?').run(id);
-      b.steps.forEach((s, i) => db.prepare('INSERT INTO campaign_steps(campaign_id,position,delay_days,template_id,as_reply) VALUES(?,?,?,?,?)').run(id, i, i === 0 ? 0 : +(s.delay_days || 3), s.template_id || null, i === 0 ? 0 : (s.as_reply === false ? 0 : 1)));
+      b.steps.forEach((s, i) => {
+        const ids = [...new Set((Array.isArray(s.template_ids) && s.template_ids.length ? s.template_ids : [s.template_id]).filter(Boolean).map(Number))];
+        db.prepare('INSERT INTO campaign_steps(campaign_id,position,delay_days,template_id,template_ids,as_reply) VALUES(?,?,?,?,?,?)').run(id, i, i === 0 ? 0 : +(s.delay_days || 3), ids[0] || null, JSON.stringify(ids), i === 0 ? 0 : (s.as_reply === false ? 0 : 1));
+      });
     }
   });
   return id;
@@ -300,7 +312,7 @@ r.post('/campaigns/:id/restart', wrap(async (req, res) => {
 r.post('/campaigns/:id/start', wrap(async (req, res) => {
   const c = db.prepare('SELECT * FROM campaigns WHERE id=?').get(req.params.id); if (!c) return res.sendStatus(404);
   const steps = db.prepare('SELECT * FROM campaign_steps WHERE campaign_id=? ORDER BY position').all(c.id);
-  if (!steps.length || steps.some(s => !s.template_id)) throw new Error('Добавьте письмо в каждый шаг');
+  if (!steps.length || steps.some(s => !stepTemplates(s).length)) throw new Error('Добавьте письмо в каждый шаг');
   if (!J(c.mailbox_ids, []).length) throw new Error('Выберите хотя бы один ящик');
   const added = materialize(c.id);
   db.prepare(`UPDATE campaigns SET status='running', started_at=COALESCE(started_at, ?) WHERE id=?`).run(now(), c.id);

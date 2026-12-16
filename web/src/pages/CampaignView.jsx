@@ -117,7 +117,8 @@ export default function CampaignView() {
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <div className="flex min-w-0 items-center gap-2">
                     {i === 0 ? <Mail className="size-4 shrink-0 text-ink-3" /> : <CornerDownRight className="size-4 shrink-0 text-ink-3" />}
-                    {c.steps[i]?.template_id
+                    {f.variants ? <span className="truncate font-medium">{f.variants.length} {f.variants.length < 5 ? 'варианта' : 'вариантов'} по очереди</span>
+                      : c.steps[i]?.template_id
                       ? <a href={`/templates/${c.steps[i].template_id}`} target="_blank" rel="noopener" title="Открыть письмо в новой вкладке" className="group/tpl inline-flex min-w-0 items-center gap-1.5 font-medium hover:text-accent hover:underline"><span className="truncate">{f.name}</span><ExternalLink className="size-3.5 shrink-0 text-ink-3 group-hover/tpl:text-accent" /></a>
                       : <span className="truncate font-medium">Письмо не выбрано</span>}
                     {i > 0 && <span className="shrink-0 text-xs text-ink-3">через {c.steps[i]?.delay_days} дн.</span>}
@@ -125,6 +126,14 @@ export default function CampaignView() {
                   <span className="shrink-0 text-xs text-ink-2 tabular">{fmt.n(f.sent)} отпр., <span className="text-accent">{fmt.n(f.replied)} отв.</span></span>
                 </div>
                 <Progress className="mt-2" value={f.sent / maxFunnel} />
+                {f.variants && <ul className="mt-2.5 flex flex-col gap-1.5 border-l border-line pl-3 ml-2">
+                  {f.variants.map((v, k) => (
+                    <li key={v.id} className="flex items-center justify-between gap-3 text-[13px]">
+                      <a href={`/templates/${v.id}`} target="_blank" rel="noopener" title="Открыть письмо в новой вкладке" className="group/tpl inline-flex min-w-0 items-center gap-1.5 text-ink-2 hover:text-accent hover:underline"><span className="shrink-0 text-ink-3 tabular">{k + 1}.</span><span className="truncate">{v.name}</span><ExternalLink className="size-3 shrink-0 text-ink-3 group-hover/tpl:text-accent" /></a>
+                      <span className="shrink-0 text-xs text-ink-2 tabular">{fmt.n(v.sent)} отпр., <span className="text-accent">{fmt.n(v.replied)} отв.</span>{v.sent > 0 && <b className="ml-1.5 text-ink">{fmt.pct(v.replied / v.sent)}</b>}</span>
+                    </li>
+                  ))}
+                </ul>}
               </div>
             ))}
           </div>
