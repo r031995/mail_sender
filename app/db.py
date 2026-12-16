@@ -178,6 +178,9 @@ def init():
             con.execute("DELETE FROM events WHERE type='review'")
             con.execute("UPDATE sellers SET reviews=NULL")
             con.execute("INSERT INTO settings(key, value) VALUES ('fix_reviews_v1', '1')")
+        # keep the stored topic words in step with the defaults until the user edits them
+        con.execute("UPDATE settings SET value=? WHERE key='topic_include' AND value=?",
+                    (topic.DEFAULT_INCLUDE, topic.DEFAULT_INCLUDE.replace(", комплектующ", "")))
         if con.execute("SELECT COUNT(*) FROM queries").fetchone()[0] == 0:
             con.executemany("INSERT INTO queries(name, url) VALUES (?, ?)", DEFAULT_QUERIES)
 
