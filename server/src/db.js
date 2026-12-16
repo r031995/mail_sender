@@ -81,8 +81,8 @@ export function tx(fn) {
 const SETTING_DEFAULTS = {
   brand: {
     companyName: '7level', logoUrl: '', primary: '#091B36', accent: '#85CED1', dark: '#091B36', text: '#354F68', background: '#F0F9FC', font: 'Arial, Helvetica, sans-serif',
-    signature: 'С уважением,\nРуслан Гимранов\nIT-компания 7level\nТел. и Viber: +375 25 773-81-13\nTelegram: t.me/rusminsk031',
-    footer: '7level · Минск · t.me/rusminsk031',
+    signature: 'Руслан Гимранов\n7level, компьютеры и сети для офисов в Минске\n+375 25 773-81-13, звонки и Viber\nTelegram: @rusminsk031',
+    footer: '7level, Минск. Telegram: @rusminsk031',
   },
   telegram: { botToken: '', chatId: '', notifyReplies: true, notifyRefusals: false, notifyErrors: true },
   notifyEmail: '',
@@ -106,6 +106,10 @@ export function applyBrandKit() {
   if (!b.primary || ['#2563eb', '#500a85'].includes(b.primary.toLowerCase())) {
     setSetting('brand', { ...b, primary: '#091B36', accent: '#85CED1', dark: '#091B36', text: '#354F68', background: '#F0F9FC' });
   }
+  // Ссылки t.me в подписи и подвале строже оцениваются фильтрами: оставляем ник без ссылки
+  const cur = J(db.prepare(`SELECT value FROM settings WHERE key='brand'`).get().value, {});
+  const fix = v => typeof v === 'string' ? v.replace(/(https?:\/\/)?t\.me\/(rusminsk031)/g, '@$2') : v;
+  if (/t\.me\/rusminsk031/.test(`${cur.signature} ${cur.footer}`)) setSetting('brand', { ...cur, signature: fix(cur.signature), footer: fix(cur.footer) });
 }
 export function setSetting(key, value) {
   db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, JSON.stringify(value));

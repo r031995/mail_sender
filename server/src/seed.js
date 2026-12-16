@@ -44,3 +44,15 @@ export function seedDesign() {
   for (const l of HTML_LETTERS) if (!has.get(l.name)) ins.run(l.name, 'html', l.subjects, '', JSON.stringify(l.blocks), now(), now());
   setSetting('seed_letters_v3', true);
 }
+
+// v4: письма переписаны как личные. Обновляем их на месте по названию, старые шаблоны помечаем
+export function seedPersonal() {
+  if (getSetting('seed_letters_v4')) return;
+  const upd = db.prepare('UPDATE templates SET subjects=?, body_text=?, blocks=?, updated_at=? WHERE name=?');
+  const ins = db.prepare('INSERT INTO templates(name,format,subjects,body_text,blocks,created_at,updated_at) VALUES(?,?,?,?,?,?,?)');
+  for (const l of PLAIN_LETTERS) if (!upd.run(l.subjects, l.body, '[]', now(), l.name).changes) ins.run(l.name, 'plain', l.subjects, l.body, '[]', now(), now());
+  for (const l of HTML_LETTERS) if (!upd.run(l.subjects, '', JSON.stringify(l.blocks), now(), l.name).changes) ins.run(l.name, 'html', l.subjects, '', JSON.stringify(l.blocks), now(), now());
+  const ren = db.prepare(`UPDATE templates SET name='Старое: ' || name WHERE name=?`);
+  for (const n of ['Холодное письмо: бесплатный аудит', 'Напоминание через 5 дней', 'Красивое письмо 7level (пример)', 'Письмо 7level с Севеном']) ren.run(n);
+  setSetting('seed_letters_v4', true);
+}
