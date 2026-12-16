@@ -81,8 +81,8 @@ export function tx(fn) {
 const SETTING_DEFAULTS = {
   brand: {
     companyName: '7level', logoUrl: '', primary: '#091B36', accent: '#85CED1', dark: '#091B36', text: '#354F68', background: '#F0F9FC', font: 'Arial, Helvetica, sans-serif',
-    signature: 'Руслан Гимранов\n7level, компьютеры и сети для офисов в Минске\n+375 25 773-81-13, звонки и Viber\nTelegram: @rusminsk031',
-    footer: '7level, Минск. Telegram: @rusminsk031',
+    signature: 'Руслан Гимранов\n7level, компьютеры и сети для офисов в Минске\n+375 25 773-81-13 (звонки, Telegram, Viber)',
+    footer: '7level, Минск. +375 25 773-81-13 (звонки, Telegram, Viber)',
   },
   telegram: { botToken: '', chatId: '', notifyReplies: true, notifyRefusals: false, notifyErrors: true },
   notifyEmail: '',
