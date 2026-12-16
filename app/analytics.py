@@ -64,9 +64,9 @@ def summary(days: float):
     return {
         "since": since, "days": days, "bucket": "hour" if hourly else "day",
         "cur": cur, "prev": prev,
-        "active_comp_ads": one("SELECT COUNT(*) n FROM ads WHERE active=1 AND is_mine=0")["n"],
+        "active_comp_ads": one("SELECT COUNT(*) n FROM ads WHERE active=1 AND is_mine=0 AND relevant=1")["n"],
         "active_my_ads": one("SELECT COUNT(*) n FROM ads WHERE active=1 AND is_mine=1")["n"],
-        "comp_sellers": one("""SELECT COUNT(DISTINCT account_id) n FROM ads WHERE active=1 AND is_mine=0""")["n"],
+        "comp_sellers": one("""SELECT COUNT(DISTINCT account_id) n FROM ads WHERE active=1 AND is_mine=0 AND relevant=1""")["n"],
         "my_totals": one("""SELECT SUM(views) views, SUM(phone_views) calls, SUM(favorites) fav, SUM(messages) msg
                             FROM ads WHERE is_mine=1 AND active=1"""),
         "pos_now": pos_now, "pos_then": pos_then, "queries": queries_n,
@@ -114,7 +114,7 @@ def queries_overview():
             item["mine"] = rows("""SELECT p.position, p.page, a.ad_id, a.subject, a.price_byn, a.link FROM positions p
                                    JOIN ads a ON a.ad_id=p.ad_id WHERE p.run_id=? AND p.query_id=? AND a.is_mine=1
                                    ORDER BY p.position""", (lt["run_id"], q["id"]))
-            item["top"] = rows("""SELECT p.position, a.ad_id, a.subject, a.price_byn, a.link, a.paid, a.is_mine,
+            item["top"] = rows("""SELECT p.position, a.ad_id, a.subject, a.price_byn, a.link, a.paid, a.is_mine, a.relevant,
                                   s.name seller, a.list_time FROM positions p JOIN ads a ON a.ad_id=p.ad_id
                                   LEFT JOIN sellers s ON s.account_id=a.account_id
                                   WHERE p.run_id=? AND p.query_id=? ORDER BY p.position LIMIT 5""",
@@ -145,21 +145,22 @@ def competitors(days: float):
     return rows("""
       SELECT s.account_id, s.name, s.is_company, s.first_seen, s.note, s.reviews, s.rating,
         (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.account_id=s.account_id AND e.type='review' AND e.ts>=?) new_reviews,
-        (SELECT COUNT(*) FROM ads a WHERE a.account_id=s.account_id AND a.active=1) active_ads,
+        (SELECT COUNT(*) FROM ads a WHERE a.account_id=s.account_id AND a.active=1 AND a.relevant=1) active_ads,
         (SELECT COUNT(*) FROM events e WHERE e.account_id=s.account_id AND e.type='new' AND e.ts>=?) new_ads,
         (SELECT COUNT(*) FROM events e WHERE e.account_id=s.account_id AND e.type='bump' AND e.ts>=?) bumps,
         (SELECT COUNT(*) FROM events e WHERE e.account_id=s.account_id AND e.type='promo' AND e.ts>=?) promos,
         (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.account_id=s.account_id AND e.type='views' AND e.ts>=?) views,
         (SELECT COALESCE(SUM(value),0) FROM events e WHERE e.account_id=s.account_id AND e.type='calls' AND e.ts>=?) calls,
         (SELECT MAX(ts) FROM events e WHERE e.account_id=s.account_id AND e.type='bump') last_bump,
-        (SELECT ROUND(AVG(price_byn),1) FROM ads a WHERE a.account_id=s.account_id AND a.active=1 AND price_byn>0) avg_price,
-        (SELECT SUM(a.paid<>'') FROM ads a WHERE a.account_id=s.account_id AND a.active=1) paid_now,
+        (SELECT ROUND(AVG(price_byn),1) FROM ads a WHERE a.account_id=s.account_id AND a.active=1 AND a.relevant=1 AND price_byn>0) avg_price,
+        (SELECT SUM(a.paid<>'') FROM ads a WHERE a.account_id=s.account_id AND a.active=1 AND a.relevant=1) paid_now,
         (SELECT MIN(p.position) FROM positions p JOIN ads a ON a.ad_id=p.ad_id
-           WHERE a.account_id=s.account_id AND p.run_id=(SELECT MAX(run_id) FROM positions)) best_pos,
+           WHERE a.account_id=s.account_id AND a.relevant=1 AND p.run_id=(SELECT MAX(run_id) FROM positions)) best_pos,
         (SELECT COUNT(DISTINCT p.query_id) FROM positions p JOIN ads a ON a.ad_id=p.ad_id
-           WHERE a.account_id=s.account_id AND p.run_id=(SELECT MAX(run_id) FROM positions) AND p.position<=10) top10_queries
+           WHERE a.account_id=s.account_id AND a.relevant=1 AND p.run_id=(SELECT MAX(run_id) FROM positions) AND p.position<=10) top10_queries
       FROM sellers s WHERE s.is_mine=0
-        AND EXISTS (SELECT 1 FROM ads a WHERE a.account_id=s.account_id AND (a.active=1 OR a.last_seen>=?))
+        AND EXISTS (SELECT 1 FROM ads a WHERE a.account_id=s.account_id AND a.relevant=1
+                    AND (a.active=1 OR a.last_seen>=?))
       ORDER BY top10_queries DESC, best_pos IS NULL, best_pos, active_ads DESC""",
                 (since, since, since, since, since, since, since))
 
@@ -173,8 +174,8 @@ def seller(account_id: str):
     }
 
 
-def ads(mine=None, active=None, q="", limit=500):
-    where, args = ["1=1"], []
+def ads(mine=None, active=None, q="", limit=500, offtopic=False):
+    where, args = ["1=1" if offtopic else "a.relevant=1"], []
     if mine is not None:
         where.append("a.is_mine=?"); args.append(int(mine))
     if active is not None:
@@ -223,7 +224,7 @@ def prices():
         return out
     for q in rows("SELECT id, name FROM queries WHERE enabled=1 ORDER BY id"):
         ps = [r["price_byn"] for r in rows("""SELECT a.price_byn FROM positions p JOIN ads a ON a.ad_id=p.ad_id
-                    WHERE p.run_id=? AND p.query_id=? AND a.is_mine=0 AND a.price_byn>0""", (lr["id"], q["id"]))]
+                    WHERE p.run_id=? AND p.query_id=? AND a.is_mine=0 AND a.relevant=1 AND a.price_byn>0""", (lr["id"], q["id"]))]
         mine = rows("""SELECT a.price_byn, a.subject FROM positions p JOIN ads a ON a.ad_id=p.ad_id
                        WHERE p.run_id=? AND p.query_id=? AND a.is_mine=1 ORDER BY p.position LIMIT 1""",
                     (lr["id"], q["id"]))

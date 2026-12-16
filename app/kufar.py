@@ -350,6 +350,7 @@ def normalize_ad(a: dict):
         "price_byn": price,
         "list_time": a.get("list_time"),
         "paid": ",".join(paid_list),
+        "body": (a.get("body_short") or a.get("body") or "")[:600],
     }
 
 

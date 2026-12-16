@@ -37,6 +37,7 @@ def setup_logging(retention_days: int):
 db.init()
 setup_logging(int(db.get_settings()["retention_days"]))
 log = logging.getLogger("app")
+collector.reclassify()
 scheduler = BackgroundScheduler(timezone=os.environ.get("TZ", "Europe/Minsk"))
 app = FastAPI(title="Kufar-радар")
 
@@ -254,11 +255,23 @@ def settings_put(body: dict = Body(...)):
     values = {k: v for k, v in body.items() if not (k in SECRET and v == "")}
     if body.get("clear_cookie"):
         values["kufar_cookie"] = ""
+    old = db.get_settings()
     db.set_settings(values)
     s = db.get_settings()
+    if any(s[k] != old[k] for k in ("topic_include", "topic_exclude")):
+        collector.reclassify()
     reschedule()
     setup_logging(int(s["retention_days"]))
     return {"ok": True}
+
+
+@app.get("/api/offtopic")
+def offtopic():
+    """Competitor ads the radar ignores as not about computers/networks (shown in settings to check the filter)."""
+    rows = db.rows("""SELECT a.ad_id, a.subject, a.link, s.name seller FROM ads a
+                      LEFT JOIN sellers s ON s.account_id=a.account_id
+                      WHERE a.relevant=0 AND a.active=1 ORDER BY a.subject""")
+    return {"n": len(rows), "ads": rows}
 
 
 @app.post("/api/test-telegram")

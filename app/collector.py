@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import httpx
 
-from . import db, notify
+from . import db, notify, topic
 from .kufar import CabinetAuthError, Client, KufarBlocked, KufarError, jwt_from_setting, my_items
 
 log = logging.getLogger("collector")
@@ -74,8 +74,10 @@ def _run(trigger):
         for a in seen.values():
             if a.get("reviews") is not None and a["reviews"] >= best.get(a["account_id"], (-1, None))[0]:
                 best[a["account_id"]] = (a["reviews"], a.get("rating"))
+        inc, exc = topic.stems(s["topic_include"]), topic.stems(s["topic_exclude"])
         for a in seen.values():
             a["is_mine"] = int(a["ad_id"] in my_ads or a["account_id"] in my_accounts)
+            a["relevant"] = 1 if a["is_mine"] else topic.relevant(a["subject"], a.get("body"), inc, exc)
             if a["account_id"] in best:
                 a["reviews"], a["rating"] = best[a["account_id"]]
 
@@ -85,7 +87,8 @@ def _run(trigger):
                 con.execute("UPDATE settings SET value=? WHERE key='my_account_ids'",
                             (",".join(sorted(my_accounts)),))
             new_ids = set()
-            for a in seen.values():
+            # on-topic ads first, so a seller's «new review» event is tied to one of them
+            for a in sorted(seen.values(), key=lambda x: -x["relevant"]):
                 if _upsert_ad(con, run_id, ts, a, baseline):
                     new_ids.add(a["ad_id"])
             new_count += len(new_ids)
@@ -100,9 +103,11 @@ def _run(trigger):
                 alerts += _position_alerts(con, s, qid, run_id, ads, seen, new_ids)
             # ads not seen for a while → gone
             limit = (datetime.fromisoformat(ts) - timedelta(days=GONE_AFTER_DAYS)).isoformat(sep=" ")
-            for r in con.execute("SELECT ad_id, account_id, is_mine FROM ads WHERE active=1 AND last_seen < ?",
+            for r in con.execute("SELECT ad_id, account_id, is_mine, relevant FROM ads WHERE active=1 AND last_seen < ?",
                                  (limit,)).fetchall():
                 con.execute("UPDATE ads SET active=0, closed_at=? WHERE ad_id=?", (ts, r["ad_id"]))
+                if not (r["is_mine"] or r["relevant"]):
+                    continue
                 con.execute("INSERT INTO events(ts,type,ad_id,account_id,is_mine,details) VALUES (?,?,?,?,?,?)",
                             (ts, "gone", r["ad_id"], r["account_id"], r["is_mine"],
                              f"не видно в поиске {GONE_AFTER_DAYS}+ дн."))
@@ -155,6 +160,9 @@ def _run(trigger):
 
 
 def _event(con, ts, type_, a, value=None, details=None):
+    # off-topic ads (furniture, auto, …) that Kufar's loose search returns make no events
+    if not a["is_mine"] and not a.get("relevant", 1):
+        return
     con.execute("INSERT INTO events(ts,type,ad_id,account_id,is_mine,value,details) VALUES (?,?,?,?,?,?,?)",
                 (ts, type_, a["ad_id"], a["account_id"], a["is_mine"], value, details))
 
@@ -175,9 +183,9 @@ def _upsert_ad(con, run_id, ts, a, baseline) -> int:
     changed = old is None
     if old is None:
         con.execute("""INSERT INTO ads(ad_id, account_id, subject, link, image, price_byn, list_time, paid,
-                       is_mine, active, first_seen, last_seen) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)""",
+                       is_mine, active, first_seen, last_seen, body, relevant) VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?,?)""",
                     (a["ad_id"], a["account_id"], a["subject"], a["link"], a["image"], a["price_byn"],
-                     a["list_time"], a["paid"], a["is_mine"], ts, ts))
+                     a["list_time"], a["paid"], a["is_mine"], ts, ts, a.get("body") or None, a.get("relevant", 1)))
         if not baseline:
             _event(con, ts, "new", a, a["price_byn"], a["subject"])
     else:
@@ -194,9 +202,10 @@ def _upsert_ad(con, run_id, ts, a, baseline) -> int:
         if not old["active"]:
             _event(con, ts, "reopened", a)
         con.execute("""UPDATE ads SET account_id=?, subject=?, link=?, image=COALESCE(?, image), price_byn=?,
-                       list_time=?, paid=?, is_mine=?, active=1, closed_at=NULL, last_seen=? WHERE ad_id=?""",
+                       list_time=?, paid=?, is_mine=?, active=1, closed_at=NULL, last_seen=?,
+                       body=COALESCE(?, body), relevant=? WHERE ad_id=?""",
                     (a["account_id"], a["subject"], a["link"], a["image"], a["price_byn"], a["list_time"],
-                     a["paid"], a["is_mine"], ts, a["ad_id"]))
+                     a["paid"], a["is_mine"], ts, a.get("body") or None, a.get("relevant", 1), a["ad_id"]))
     if changed:
         con.execute("INSERT OR IGNORE INTO snapshots(run_id, ad_id, ts, price_byn, list_time, paid) VALUES (?,?,?,?,?,?)",
                     (run_id, a["ad_id"], ts, a["price_byn"], a["list_time"], a["paid"]))
@@ -229,7 +238,8 @@ def _position_alerts(con, s, qid, run_id, ads, seen, new_ids):
             alerts.append({"k": "rise", "q": qname, "ad": subj, "old": best_old, "new": new_pos})
     if top_n:
         for a in ads:
-            if a["ad_id"] in new_ids and not seen[a["ad_id"]]["is_mine"] and a["position"] <= top_n:
+            if (a["ad_id"] in new_ids and not seen[a["ad_id"]]["is_mine"] and seen[a["ad_id"]]["relevant"]
+                    and a["position"] <= top_n):
                 alerts.append({"k": "newcomp", "q": qname, "ad": a["subject"], "price": a["price_byn"],
                                "pos": a["position"], "link": a["link"], "seller": a.get("seller")})
     return alerts
@@ -276,7 +286,8 @@ def _apply_counters(run_id, ad_id, info, my_ads, mine_hint=False):
             old = con.execute("SELECT * FROM ads WHERE ad_id=?", (ad_id,)).fetchone()
         if old is None:
             return alerts
-        a = {"ad_id": ad_id, "account_id": old["account_id"], "is_mine": old["is_mine"]}
+        a = {"ad_id": ad_id, "account_id": old["account_id"], "is_mine": int(old["is_mine"] or mine_hint),
+             "relevant": old["relevant"] if old["relevant"] is not None else 1}
         if info.get("active") is False and old["active"]:
             con.execute("UPDATE ads SET active=0, closed_at=? WHERE ad_id=?", (ts, ad_id))
             _event(con, ts, "gone", a, None, "объявление снято")
@@ -303,6 +314,29 @@ def _apply_counters(run_id, ad_id, info, my_ads, mine_hint=False):
                     (run_id, ad_id, ts, old["price_byn"], old["list_time"], old["paid"],
                      vals["views"], vals["phone_views"], vals["favorites"], vals["messages"]))
     return alerts
+
+
+def reclassify() -> dict:
+    """Re-check every competitor ad against the topic words; drop events of the off-topic ones."""
+    s = db.get_settings()
+    inc, exc = topic.stems(s["topic_include"]), topic.stems(s["topic_exclude"])
+    off = 0
+    with db.tx() as con:
+        for r in con.execute("SELECT ad_id, subject, body, is_mine, relevant FROM ads").fetchall():
+            v = 1 if r["is_mine"] else topic.relevant(r["subject"], r["body"], inc, exc)
+            off += 1 - v
+            if v != r["relevant"]:
+                con.execute("UPDATE ads SET relevant=? WHERE ad_id=?", (v, r["ad_id"]))
+        d = con.execute("""DELETE FROM events WHERE is_mine=0 AND type<>'review'
+                           AND ad_id IN (SELECT ad_id FROM ads WHERE relevant=0)""").rowcount
+        d += con.execute("""DELETE FROM events WHERE is_mine=0 AND type='review' AND account_id NOT IN
+                            (SELECT account_id FROM ads WHERE relevant=1)""").rowcount
+        # a review event kept for a seller with on-topic ads: point it at one of them
+        con.execute("""UPDATE events SET ad_id=(SELECT ad_id FROM ads a WHERE a.account_id=events.account_id
+                         AND a.relevant=1 ORDER BY a.active DESC, a.last_seen DESC LIMIT 1)
+                       WHERE type='review' AND is_mine=0 AND ad_id IN (SELECT ad_id FROM ads WHERE relevant=0)""")
+    log.info("reclassify: off-topic ads %s, events removed %s", off, d)
+    return {"offtopic": off, "events_removed": d}
 
 
 def purge():

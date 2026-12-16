@@ -4,6 +4,7 @@ import os
 import sqlite3
 import threading
 from contextlib import contextmanager
+from . import topic
 
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
 DB_PATH = os.path.join(DATA_DIR, "kufar.db")
@@ -117,6 +118,8 @@ DEFAULT_SETTINGS = {
     "request_delay_sec": "2.5",
     "proxy": "",
     "paused": "0",
+    "topic_include": topic.DEFAULT_INCLUDE,   # an ad counts as a competitor only if it is about these
+    "topic_exclude": topic.DEFAULT_EXCLUDE,   # …and its title has none of these (furniture, auto, …)
     "overview_layout": "",         # JSON list [{id, size, hidden}] set from the Обзор page
 }
 
@@ -164,7 +167,8 @@ def init():
     with tx() as con:
         con.executescript(SCHEMA)
         for table, c, t in (("sellers", "reviews", "INTEGER"), ("sellers", "rating", "REAL"),
-                            ("ads", "messages", "INTEGER"), ("snapshots", "messages", "INTEGER")):
+                            ("ads", "messages", "INTEGER"), ("snapshots", "messages", "INTEGER"),
+                            ("ads", "body", "TEXT"), ("ads", "relevant", "INTEGER DEFAULT 1")):
             if c not in {r[1] for r in con.execute(f"PRAGMA table_info({table})")}:
                 con.execute(f"ALTER TABLE {table} ADD COLUMN {c} {t}")
         for k, v in DEFAULT_SETTINGS.items():

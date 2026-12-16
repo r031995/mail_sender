@@ -203,7 +203,7 @@ const RENDER = {
       return `<details class="qr"><summary><span class="qr-name">${esc(q.name)}</span>${spark(sp[q.id])}
           <span class="qr-pos ${q.my_best == null ? 'none' : q.my_best <= 3 ? 'top3' : q.my_best <= 10 ? 'top' : ''}">${q.my_best ?? '—'}</span><span class="qr-ch">${chTxt}</span></summary>
         <div class="qr-more"><div class="dim small qr-meta">${q.total != null ? fmt(q.total) + ' объявлений' : ''}${q.median_price ? ' · медиана ' + price(q.median_price) : ''} · <a href="${esc(q.url)}" target="_blank" rel="noopener">открыть поиск на Kufar ↗</a></div>
-        <ol class="qr-top">${q.top.map(t => `<li class="${t.is_mine ? 'me' : ''}"><b>${t.position}</b><a href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(t.subject)}</a><span>${price(t.price_byn)}</span></li>`).join('')}</ol></div></details>`;
+        <ol class="qr-top">${q.top.map(t => `<li class="${t.is_mine ? 'me' : t.relevant ? '' : 'off'}"${!t.is_mine && !t.relevant ? ' title="Не по твоей теме, в конкурентах не учитывается"' : ''}><b>${t.position}</b><a href="${esc(t.link)}" target="_blank" rel="noopener" title="${esc(t.subject)}">${esc(t.subject)}</a><span>${price(t.price_byn)}</span></li>`).join('')}</ol></div></details>`;
     }).join('');
     el.innerHTML = wHead('Позиции в поиске', `<a class="small" href="#/positions">графики</a>`) +
       `<div class="pos-sum">${stat('Среднее лучшее место', pn.v != null ? Math.round(pn.v * 10) / 10 : null, pt.v != null ? Math.round(pt.v * 10) / 10 : null, { lowerIsBetter: true })}
@@ -415,6 +415,11 @@ async function pageSettings() {
       <div class="hint">Нужен для просмотров, показов телефона и избранного твоих объявлений из кабинета. Как взять: войди на kufar.by в Chrome → F12 → Application → Cookies → https://www.kufar.by → строка <b>k_jwt</b> → скопируй Value. Можно вставить и всю строку Cookie. Хранится только в базе на NUC.</div></div>
     <label>Прокси (необязательно)</label><div><input id="proxy" value="${esc(s.proxy)}" placeholder="http://user:pass@host:port"><div class="hint">Только если Kufar отвечает «Доступ ограничен» с NUC.</div></div>
   </div></div>
+  <div class="card space-b"><h2>Тема объявлений</h2><div class="muted small hint-line">Поиск Kufar неточный: на «сборку ПК» он показывает и сборку мебели, на «ремонт» — перетяжку диванов. Такие объявления занимают места в выдаче, но в конкуренты, события и отчёты не попадают.</div><div class="form">
+    <label>Мои темы</label><div><textarea id="topic_include" rows="4">${esc(s.topic_include)}</textarea><div class="hint">Начала слов через запятую. Объявление считается конкурентом, если такое слово есть в заголовке (или в тексте, если заголовок общий, вроде «Ремонт, диагностика»). Пробел после слова — только целое слово («пк », «тв »).</div></div>
+    <label>Не мои темы</label><div><textarea id="topic_exclude" rows="3">${esc(s.topic_exclude)}</textarea><div class="hint">Если такое слово есть в заголовке, объявление не считается конкурентом, даже если там есть «компьютер» (например «компьютерная диагностика авто»).</div></div>
+    <label>Сейчас скрыто</label><div><details class="offtopic"><summary id="off-n">…</summary><ul id="off-list" class="small"></ul></details></div>
+  </div></div>
   <div class="card space-b"><h2>Уведомления в Telegram</h2><div class="form">
     <label>Токен бота</label><div><input id="telegram_token" placeholder="${s.telegram_token_set ? 'сохранён — оставь пустым, чтобы не менять' : '123456:ABC… от @BotFather'}"></div>
     <label>Chat ID</label><div><input id="telegram_chat_id" value="${esc(s.telegram_chat_id)}"></div>
@@ -433,12 +438,16 @@ async function pageSettings() {
     <tr><td></td><td><input id="nq-n" placeholder="Название" aria-label="Название"></td><td><input id="nq-u" aria-label="Ссылка" placeholder="https://www.kufar.by/l/r~minsk/uslugi?query=…"></td><td><button type="button" class="btn sm" id="nq">Добавить</button></td></tr></tbody></table></div></div>
   <div class="card"><h2>Данные</h2><div class="row"><a class="btn sm" href="/api/export/ads.csv">Объявления CSV</a><a class="btn sm" href="/api/export/events.csv">События CSV</a><a class="btn sm" href="/api/export/positions.csv">Позиции CSV</a><a class="btn sm" href="/api/export/sellers.csv">Продавцы CSV</a><button type="button" class="btn sm ghost" id="purge">Очистить старое сейчас</button><span class="small dim" id="dbsize"></span></div></div>`;
   for (const k of ['fetch_item_pages', 'item_pages_scope', 'paused', 'telegram_instant']) $('#' + k).value = s[k];
-  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'my_account_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below', 'telegram_instant', 'telegram_daily_hour', 'public_url'];
+  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'my_account_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below', 'telegram_instant', 'telegram_daily_hour', 'public_url', 'topic_include', 'topic_exclude'];
   $('#save').onclick = async () => { const b = {}; keys.forEach(k => b[k] = $('#' + k).value.trim()); await api('/settings', { method: 'PUT', body: b }); toast('Настройки сохранены'); pageSettings(); };
   $('#clear-cookie') && ($('#clear-cookie').onclick = async () => { await api('/settings', { method: 'PUT', body: { clear_cookie: true } }); toast('Cookie удалена'); pageSettings(); });
   $('#tg-test').onclick = async () => { const r = await api('/test-telegram', { method: 'POST' }); toast(r.ok ? 'Пример отправлен в Telegram' : 'Telegram не принял сообщение: проверь токен и chat id'); };
   $('#tg-daily').onclick = async () => { const r = await api('/test-daily', { method: 'POST' }); toast(r.ok ? 'Итоги дня отправлены' : 'Telegram не принял сообщение'); };
   $('#purge').onclick = async () => { await api('/purge', { method: 'POST' }); toast('Готово'); };
+  api('/offtopic').then(o => {
+    $('#off-n').textContent = o.n ? `${o.n} объявлений не по теме — посмотреть` : 'ничего';
+    $('#off-list').innerHTML = o.ads.map(a => `<li><a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.subject)}</a> <span class="dim">${esc(a.seller || '')}</span></li>`).join('');
+  });
   $('#nq').onclick = async () => { try { await api('/queries', { method: 'POST', body: { name: $('#nq-n').value, url: $('#nq-u').value } }); pageSettings(); } catch (e) { toast(e.message); } };
   view.querySelectorAll('tr[data-qid]').forEach(tr => {
     const id = tr.dataset.qid;

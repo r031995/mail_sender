@@ -406,3 +406,9 @@ table.tight .trunc { max-width: 220px; }
 .w.dragging { opacity: .4; }
 .w.drop { outline: 2px solid var(--accent) !important; }
 @media (max-width: 760px) { .w-grip { display: none; } }
+
+/* off-topic ads (furniture etc. from Kufar's loose search) */
+.qr-top li.off { opacity: .45; }
+.offtopic summary { cursor: pointer; }
+.offtopic ul { max-height: 260px; overflow: auto; margin: 8px 0 0; padding-left: 18px; }
+.offtopic li { margin: 2px 0; }
