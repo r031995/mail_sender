@@ -67,8 +67,8 @@ export function SpamScore({ spam, align = 'left' }) {
   const leave = () => { clearTimeout(t.current); t.current = setTimeout(() => setOpen(false), 200); };
   const issues = (spam.categories || []).reduce((a, c) => a + c.items.filter(i => i.level === 'bad' || i.level === 'warn').length, 0);
   return (
-    <span ref={box} className="relative inline-flex" onPointerEnter={e => e.pointerType === 'mouse' && enter()} onPointerLeave={e => e.pointerType === 'mouse' && leave()}>
-      <button type="button" onClick={() => setOpen(o => !o)} onFocus={enter} onBlur={leave} aria-expanded={open} aria-haspopup="dialog" className="press rounded-md">
+    <span ref={box} className="relative inline-flex" onBlur={e => { if (open && !box.current?.contains(e.relatedTarget)) leave(); }} onPointerEnter={e => e.pointerType === 'mouse' && enter()} onPointerLeave={e => e.pointerType === 'mouse' && leave()}>
+      <button type="button" onClick={() => setOpen(true)} onFocus={enter} aria-expanded={open} aria-haspopup="dialog" className="press rounded-md">
         <Badge tone={g[0]}><ShieldCheck className="size-3" />{spam.score}/100, {g[1]}{issues ? `, замечаний: ${issues}` : ''}</Badge>
       </button>
       {open && (
