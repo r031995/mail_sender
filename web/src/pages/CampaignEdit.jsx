@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import AudienceNote from '../components/AudienceNote';
 import { get, post, put, fmt } from '../lib/api';
 import { DAYS } from '../lib/labels';
-import { Card, CardHeader, Button, Input, Select, Field, Toggle, Badge, Loading, PageHeader, cx, celebrate } from '../components/ui';
+import { Card, CardHeader, Button, Input, Select, Field, Toggle, Badge, Loading, PageHeader, Confirm, cx, celebrate } from '../components/ui';
 
 const EMPTY = { name: '', audience: { lists: [], segments: [] }, mailbox_ids: [], schedule: { days: [1, 2, 3, 4, 5], start: '09:30', end: '17:30', delayMin: 6, delayMax: 18 }, daily_cap: 0, stop_on_reply: true, skip_contacted_days: 30, steps: [{ template_ids: [null], delay_days: 0, as_reply: false }] };
 
@@ -16,7 +16,7 @@ function Chip({ active, onClick, children, color }) {
 
 export default function CampaignEdit() {
   const { id } = useParams(); const nav = useNavigate();
-  const [c, setC] = useState(null); const [refs, setRefs] = useState(null); const [count, setCount] = useState(null); const [bd, setBd] = useState(null); const [busy, setBusy] = useState('');
+  const [c, setC] = useState(null); const [refs, setRefs] = useState(null); const [count, setCount] = useState(null); const [bd, setBd] = useState(null); const [busy, setBusy] = useState(''); const [ask, setAsk] = useState(false);
   useEffect(() => {
     Promise.all([get('/lists'), get('/segments'), get('/templates'), get('/mailboxes'), id ? get(`/campaigns/${id}`) : null]).then(([lists, segments, templates, mb, camp]) => {
       setRefs({ lists, segments, templates, mailboxes: mb.items });
@@ -47,7 +47,10 @@ export default function CampaignEdit() {
     <>
       <PageHeader back={<Link to={id ? `/campaigns/${id}` : '/campaigns'} className="mb-2 inline-flex items-center gap-1 text-[13px] text-ink-2 hover:text-ink"><ArrowLeft className="size-3.5" />Назад</Link>}
         title={id ? 'Настройки кампании' : 'Новая кампания'}
-        actions={<><Button loading={busy === 'save'} onClick={() => save(false)}>Сохранить</Button>{(!started || c.status === 'paused') && <Button variant="primary" icon={Rocket} loading={busy === 'start'} onClick={() => save(true)}>{c.status === 'paused' ? 'Сохранить и продолжить' : 'Сохранить и запустить'}</Button>}</>} />
+        actions={<>{(!started || c.status === 'paused') && <Button variant="primary" icon={Rocket} loading={busy === 'start'} onClick={() => { if (!c.name.trim()) return toast.error('Дайте кампании название'); setAsk(true); }}>{c.status === 'paused' ? 'Сохранить и продолжить' : 'Сохранить и запустить'}</Button>}<Button loading={busy === 'save'} onClick={() => save(false)}>Сохранить</Button></>} />
+      <Confirm open={ask} onClose={() => setAsk(false)} onConfirm={() => save(true)} confirmText={c.status === 'paused' ? 'Да, продолжить' : 'Да, запустить'}
+        title={c.status === 'paused' ? 'Продолжить рассылку?' : 'Запустить рассылку?'}
+        text={`Письма начнут уходить настоящим компаниям в ближайшее рабочее время по расписанию. Получателей: ${count == null ? '…' : fmt.n(count)}, ящиков: ${c.mailbox_ids.length}, до ${c.daily_cap ? Math.min(c.daily_cap, daily) : daily} писем в день. Остановить можно кнопкой «Пауза» на странице кампании.`} />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <div className="flex flex-col gap-4">

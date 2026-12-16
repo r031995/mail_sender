@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Send, Inbox, Users, FileText, AtSign, Settings, LogOut, Search, Menu, X, Moon, Sun } from 'lucide-react';
 import { get, post } from '../lib/api';
 import { cx, usePresence } from './ui';
+import { toast } from 'sonner';
 import { useTheme, setTheme } from '../lib/theme';
 
 function ThemeToggle() {
@@ -100,6 +101,19 @@ export default function Layout({ user }) {
     const load = () => get('/inbox?unread=1').then(r => setUnread(r.counts.reduce((a, c) => a + (c.unread || 0), 0))).catch(() => {});
     load(); const t = setInterval(load, 60e3); window.addEventListener('inbox:changed', load); return () => { clearInterval(t); window.removeEventListener('inbox:changed', load); };
   }, [loc.pathname]);
+  // Если сервис обновили, пока вкладка открыта, предлагаем перезагрузить страницу: иначе видна старая версия
+  useEffect(() => {
+    const mine = document.querySelector('script[type=module][src*="/assets/index-"]')?.getAttribute('src');
+    if (!mine) return;
+    let shown = false;
+    const check = () => { if (shown || document.hidden) return; fetch('/', { cache: 'no-store' }).then(r => r.text()).then(h => {
+      const cur = h.match(/\/assets\/index-[^"']+\.js/)?.[0];
+      if (cur && !mine.endsWith(cur)) { shown = true; toast('Вышла новая версия сервиса', { duration: Infinity, id: 'new-version', action: { label: 'Обновить', onClick: () => location.reload() } }); }
+    }).catch(() => {}); };
+    check(); const t = setInterval(check, 5 * 60e3);
+    window.addEventListener('focus', check); document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(t); window.removeEventListener('focus', check); document.removeEventListener('visibilitychange', check); };
+  }, []);
   useEffect(() => {
     const h = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal(p => !p); } };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
