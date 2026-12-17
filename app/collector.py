@@ -200,6 +200,23 @@ def _seller_keys(con, ads) -> dict:
     return out
 
 
+def retime_bumps():
+    """One-off: old «Поднято» events carry the time of the collection run; give them the real raise time
+    and drop the ones whose raise time is far older than the run (Kufar re-indexing, not a raise)."""
+    with db.tx() as con:
+        if con.execute("SELECT 1 FROM settings WHERE key='fix_bumps_v1'").fetchone():
+            return
+        for r in con.execute("SELECT id, ts, details FROM events WHERE type='bump'").fetchall():
+            when = _local(r["details"] or "")
+            if not when:
+                continue
+            if when < (datetime.fromisoformat(r["ts"]) - timedelta(hours=6)).isoformat(sep=" "):
+                con.execute("DELETE FROM events WHERE id=?", (r["id"],))
+            elif when < r["ts"]:
+                con.execute("UPDATE events SET ts=? WHERE id=?", (when, r["id"]))
+        con.execute("INSERT INTO settings(key, value) VALUES ('fix_bumps_v1', '1')")
+
+
 def merge_known_sellers():
     """One-off after fix_sellers_v1: put all my ads under «me» and each company under one key."""
     with db.tx() as con:
