@@ -252,8 +252,8 @@ function evList(ev) {
     return `<div class="ev">
       <span class="ev-time">${dt(e.ts)}</span>
       <span class="ev-tags"><span class="pill ${cls}">${l}${e.type === 'views' || e.type === 'calls' || e.type === 'fav' ? ' +' + fmt(e.value) : ''}</span>${e.is_mine ? '<span class="pill mine">моё</span>' : ''}</span>
-      <a class="ev-subj" href="#" data-ad="${e.ad_id}" title="${esc(e.subject)}">${esc(shortTitle(e.subject || e.ad_id))}</a>
-      <span class="ev-meta">${esc(e.type === 'promo' ? paidLabel(e.details) : e.type === 'price' ? e.details : (e.seller || ''))}</span></div>`; }).join('');
+      <a class="ev-subj" href="${esc(e.link || 'https://www.kufar.by/item/' + e.ad_id)}" target="_blank" rel="noopener" title="Открыть на Kufar: ${esc(e.subject)}">${esc(shortTitle(e.subject || e.ad_id))}</a>
+      <span class="ev-meta">${e.type === 'promo' ? esc(paidLabel(e.details)) : e.type === 'price' ? esc(e.details) : e.seller && !e.is_mine ? `<a href="#" data-seller="${esc(e.account_id)}" title="Все объявления этого продавца">${esc(e.seller)}</a>` : esc(e.seller || '')}</span></div>`; }).join('');
 }
 
 /* ---------------- Позиции ---------------- */
@@ -408,8 +408,7 @@ async function pageSettings() {
     <label>Сбор на паузе</label><div><select id="paused"><option value="0">Нет, собирать по расписанию</option><option value="1">Да, только вручную</option></select></div>
   </div></div>
   <div class="card space-b"><h2>Мой аккаунт Kufar</h2><div class="form">
-    <label>ID моих объявлений</label><div><textarea id="my_ad_ids">${esc(s.my_ad_ids)}</textarea><div class="hint">Через запятую. По ним сервис сам узнаёт твой аккаунт; все объявления этого аккаунта считаются твоими.</div></div>
-    <label>ID моих аккаунтов</label><div><input id="my_account_ids" value="${esc(s.my_account_ids)}"><div class="hint">Заполняется автоматически.</div></div>
+    <label>ID моих объявлений</label><div><textarea id="my_ad_ids">${esc(s.my_ad_ids)}</textarea><div class="hint">Через запятую. Если вставлен токен кабинета, все твои объявления-услуги подтягиваются сами, а личные продажи (телефон, железо) не учитываются.</div></div>
     <label>Токен входа Kufar (k_jwt)</label><div><textarea id="kufar_cookie" placeholder="${s.kufar_cookie_set ? 'сохранён — оставь пустым, чтобы не менять' : 'вставь значение cookie k_jwt'}"></textarea>
       <div class="row cookie-row">${s.kufar_cookie_set ? '<button type="button" class="btn sm" id="clear-cookie">Удалить токен</button>' : ''}<span class="small ${(s.cabinet_status || '').startsWith('ok') ? 'up' : 'down'}">${esc(s.cabinet_status || '')}</span></div>
       <div class="hint">Нужен для просмотров, показов телефона и избранного твоих объявлений из кабинета. Как взять: войди на kufar.by в Chrome → F12 → Application → Cookies → https://www.kufar.by → строка <b>k_jwt</b> → скопируй Value. Можно вставить и всю строку Cookie. Хранится только в базе на NUC.</div></div>
@@ -438,7 +437,7 @@ async function pageSettings() {
     <tr><td></td><td><input id="nq-n" placeholder="Название" aria-label="Название"></td><td><input id="nq-u" aria-label="Ссылка" placeholder="https://www.kufar.by/l/r~minsk/uslugi?query=…"></td><td><button type="button" class="btn sm" id="nq">Добавить</button></td></tr></tbody></table></div></div>
   <div class="card"><h2>Данные</h2><div class="row"><a class="btn sm" href="/api/export/ads.csv">Объявления CSV</a><a class="btn sm" href="/api/export/events.csv">События CSV</a><a class="btn sm" href="/api/export/positions.csv">Позиции CSV</a><a class="btn sm" href="/api/export/sellers.csv">Продавцы CSV</a><button type="button" class="btn sm ghost" id="purge">Очистить старое сейчас</button><span class="small dim" id="dbsize"></span></div></div>`;
   for (const k of ['fetch_item_pages', 'item_pages_scope', 'paused', 'telegram_instant']) $('#' + k).value = s[k];
-  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'my_account_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below', 'telegram_instant', 'telegram_daily_hour', 'public_url', 'topic_include', 'topic_exclude'];
+  const keys = ['interval_minutes', 'retention_days', 'max_pages', 'request_delay_sec', 'fetch_item_pages', 'item_pages_scope', 'item_pages_top_n', 'paused', 'my_ad_ids', 'kufar_cookie', 'proxy', 'telegram_token', 'telegram_chat_id', 'notify_new_competitor_top', 'notify_my_drop_below', 'telegram_instant', 'telegram_daily_hour', 'public_url', 'topic_include', 'topic_exclude'];
   $('#save').onclick = async () => { const b = {}; keys.forEach(k => b[k] = $('#' + k).value.trim()); await api('/settings', { method: 'PUT', body: b }); toast('Настройки сохранены'); pageSettings(); };
   $('#clear-cookie') && ($('#clear-cookie').onclick = async () => { await api('/settings', { method: 'PUT', body: { clear_cookie: true } }); toast('Cookie удалена'); pageSettings(); });
   $('#tg-test').onclick = async () => { const r = await api('/test-telegram', { method: 'POST' }); toast(r.ok ? 'Пример отправлен в Telegram' : 'Telegram не принял сообщение: проверь токен и chat id'); };
@@ -470,7 +469,7 @@ $('#drawer').onclick = e => { if (e.target.id === 'drawer') closeDrawer(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 document.addEventListener('click', e => {
   const ad = e.target.closest('[data-ad]'); if (ad && !e.target.closest('a[target]')) { e.preventDefault(); openAd(ad.dataset.ad); return; }
-  const s = e.target.closest('[data-seller]'); if (s) openSeller(s.dataset.seller);
+  const s = e.target.closest('[data-seller]'); if (s) { e.preventDefault(); openSeller(s.dataset.seller); }
 });
 const tip = $('#tip');
 document.addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]');

@@ -37,8 +37,9 @@ def run_once(trigger: str = "schedule") -> dict:
 
 def _run(trigger):
     s = db.get_settings()
-    my_accounts = _ids(s["my_account_ids"])
-    my_ads = {int(x) for x in _ids(s["my_ad_ids"]) if x.isdigit()}
+    # mine = ad ids from settings + ads the cabinet showed as mine (Kufar's account_id rotates, so it can't be used)
+    my_ads = {int(x) for x in _ids(s["my_ad_ids"]) if x.isdigit()} | \
+             {r["ad_id"] for r in db.rows("SELECT ad_id FROM ads WHERE is_mine=1")}
     started = now()
     with db.tx() as con:
         run_id = con.execute("INSERT INTO runs(started_at, message) VALUES (?, ?)",
@@ -64,11 +65,13 @@ def _run(trigger):
                 continue
             per_query[q["id"]] = (ads, total)
             for a in ads:
-                if a["ad_id"] in my_ads and a["account_id"]:
-                    my_accounts.add(a["account_id"])
                 seen.setdefault(a["ad_id"], a)
 
         ts = now()
+        # an ad shown under the same (temporary) account_id as one of my ads is mine too
+        my_raw = {a["account_id"] for a in seen.values() if a["ad_id"] in my_ads and a["account_id"]}
+        for a in seen.values():
+            a["is_mine"] = int(a["ad_id"] in my_ads or a["account_id"] in my_raw)
         # feedback_info differs between a seller's ads, so a seller's review count is the max over its ads this run
         best = {}
         for a in seen.values():
@@ -76,16 +79,15 @@ def _run(trigger):
                 best[a["account_id"]] = (a["reviews"], a.get("rating"))
         inc, exc = topic.stems(s["topic_include"]), topic.stems(s["topic_exclude"])
         for a in seen.values():
-            a["is_mine"] = int(a["ad_id"] in my_ads or a["account_id"] in my_accounts)
             a["relevant"] = 1 if a["is_mine"] else topic.relevant(a["subject"], a.get("body"), inc, exc)
             if a["account_id"] in best:
                 a["reviews"], a["rating"] = best[a["account_id"]]
 
         alerts = []
         with db.tx() as con:
-            if my_accounts != _ids(s["my_account_ids"]):
-                con.execute("UPDATE settings SET value=? WHERE key='my_account_ids'",
-                            (",".join(sorted(my_accounts)),))
+            keys = _seller_keys(con, seen.values())
+            for a in seen.values():
+                a["account_id"] = keys.get(a["account_id"], a["account_id"])
             new_ids = set()
             # on-topic ads first, so a seller's «new review» event is tied to one of them
             for a in sorted(seen.values(), key=lambda x: -x["relevant"]):
@@ -118,6 +120,8 @@ def _run(trigger):
             state["progress"] = "кабинет Kufar"
             try:
                 items = my_items(token, s["proxy"])
+                # only service ads (Kufar categories 13xxx); private sales like a phone or RAM are not the business
+                items = [it for it in items if not it.get("category") or it["category"].startswith("13")]
                 for it in items:
                     alerts += _apply_counters(run_id, it["ad_id"], it, my_ads, mine_hint=True)
                 got = sum(1 for it in items if it["views"] is not None)
@@ -159,6 +163,53 @@ def _run(trigger):
         client.close()
 
 
+def _seller_keys(con, ads) -> dict:
+    """Kufar's account_id is a temporary token that changes every few minutes, but all ads of a seller share it
+    at one moment. A seller is therefore the group of ads that ever shared a token; its stable key is «s<ad_id>»."""
+    groups = {}
+    for a in ads:
+        if a["account_id"] and not a["account_id"].startswith("s"):
+            groups.setdefault(a["account_id"], []).append(a["ad_id"])
+    out = {}
+    for raw, ids in groups.items():
+        qs = ",".join("?" * len(ids))
+        found = [r[0] for r in con.execute(
+            f"SELECT DISTINCT account_id FROM ads WHERE ad_id IN ({qs}) AND account_id LIKE 's%'", ids)]
+        if not found:
+            out[raw] = "s" + str(min(ids))
+            continue
+        found.sort(key=lambda k: int(k[1:]))
+        key = found[0]
+        for other in found[1:]:
+            _merge_seller(con, other, key)
+        out[raw] = key
+    return out
+
+
+def _merge_seller(con, src, dst):
+    con.execute("UPDATE ads SET account_id=? WHERE account_id=?", (dst, src))
+    con.execute("UPDATE events SET account_id=? WHERE account_id=?", (dst, src))
+    o = con.execute("SELECT * FROM sellers WHERE account_id=?", (src,)).fetchone()
+    if o:
+        con.execute("""INSERT INTO sellers(account_id, name, is_company, is_mine, first_seen, last_seen, note, reviews, rating)
+                       VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET
+                       first_seen=MIN(first_seen, excluded.first_seen), last_seen=MAX(last_seen, excluded.last_seen),
+                       note=COALESCE(note, excluded.note), is_mine=MAX(is_mine, excluded.is_mine),
+                       reviews=MAX(COALESCE(reviews, 0), COALESCE(excluded.reviews, 0))""",
+                    (dst, o["name"], o["is_company"], o["is_mine"], o["first_seen"], o["last_seen"], o["note"],
+                     o["reviews"], o["rating"]))
+        con.execute("DELETE FROM sellers WHERE account_id=?", (src,))
+
+
+def _local(list_time):
+    """Kufar list_time (UTC, …Z) → local «YYYY-MM-DD HH:MM:SS» like the rest of the database."""
+    try:
+        t = datetime.fromisoformat(list_time.replace("Z", "+00:00"))
+        return t.astimezone().replace(tzinfo=None).isoformat(sep=" ")
+    except (AttributeError, ValueError):
+        return None
+
+
 def _event(con, ts, type_, a, value=None, details=None):
     # off-topic ads (furniture, auto, …) that Kufar's loose search returns make no events
     if not a["is_mine"] and not a.get("relevant", 1):
@@ -190,7 +241,11 @@ def _upsert_ad(con, run_id, ts, a, baseline) -> int:
             _event(con, ts, "new", a, a["price_byn"], a["subject"])
     else:
         if a["list_time"] and old["list_time"] and a["list_time"] > old["list_time"]:
-            _event(con, ts, "bump", a, None, a["list_time"])
+            # the event gets the real time of raising, not the time we noticed it;
+            # a «newer» time that is older than our previous look is Kufar re-indexing, not a raise
+            when = _local(a["list_time"])
+            if when and when >= (datetime.fromisoformat(old["last_seen"]) - timedelta(minutes=10)).isoformat(sep=" "):
+                _event(con, min(when, ts), "bump", a, None, a["list_time"])
             changed = True
         if a["price_byn"] != old["price_byn"]:
             _event(con, ts, "price", a, a["price_byn"],

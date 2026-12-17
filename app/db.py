@@ -104,7 +104,7 @@ DEFAULT_SETTINGS = {
     "fetch_item_pages": "0",       # open ad pages (Kufar does not show public counters; off by default)
     "item_pages_scope": "top",     # top = mine + top-N competitors per query, all = every ad
     "item_pages_top_n": "15",
-    "my_account_ids": "O6qaAB1te-BobFqGOJdXf_0",
+    "my_account_ids": "",   # unused: Kufar's account_id is a rotating token
     "my_ad_ids": "1098528491,1099501399,1099505230,1099505124,1098331905",
     "kufar_cookie": "",            # k_jwt value (or whole Cookie header containing k_jwt=...)
     "cabinet_status": "",
@@ -178,11 +178,67 @@ def init():
             con.execute("DELETE FROM events WHERE type='review'")
             con.execute("UPDATE sellers SET reviews=NULL")
             con.execute("INSERT INTO settings(key, value) VALUES ('fix_reviews_v1', '1')")
+        if not con.execute("SELECT 1 FROM settings WHERE key='fix_sellers_v1'").fetchone():
+            _fix_sellers_v1(con)
+            con.execute("INSERT INTO settings(key, value) VALUES ('fix_sellers_v1', '1')")
         # keep the stored topic words in step with the defaults until the user edits them
         con.execute("UPDATE settings SET value=? WHERE key='topic_include' AND value=?",
                     (topic.DEFAULT_INCLUDE, topic.DEFAULT_INCLUDE.replace(", комплектующ", "")))
         if con.execute("SELECT COUNT(*) FROM queries").fetchone()[0] == 0:
             con.executemany("INSERT INTO queries(name, url) VALUES (?, ?)", DEFAULT_QUERIES)
+
+
+def _fix_sellers_v1(con):
+    """Kufar's account_id turned out to be a token that changes every few minutes, so one seller became hundreds
+    and my_account_ids grew to hundreds of strangers. Rebuild sellers as groups of ads that shared a token."""
+    my_ids = {int(x) for x in (con.execute("SELECT value FROM settings WHERE key='my_ad_ids'").fetchone()[0] or "")
+              .replace(" ", ",").split(",") if x.strip().isdigit()}
+    # private sales that came from the cabinet (phone, RAM, …) are not the business
+    for (ad_id,) in con.execute("SELECT ad_id FROM ads WHERE is_mine=1 AND account_id=''").fetchall():
+        if ad_id not in my_ids:
+            for t in ("ads", "events", "snapshots", "positions"):
+                con.execute(f"DELETE FROM {t} WHERE ad_id=?", (ad_id,))
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    pairs = con.execute("""SELECT account_id, ad_id FROM ads WHERE account_id<>''
+                           UNION SELECT account_id, ad_id FROM events WHERE account_id<>'' AND ad_id IS NOT NULL""").fetchall()
+    for acc, ad_id in pairs:
+        ra, rb = find(("a", acc)), find(("d", ad_id))
+        if ra != rb:
+            parent[ra] = rb
+    comp_min = {}
+    for acc, ad_id in pairs:
+        r = find(("d", ad_id))
+        comp_min[r] = min(comp_min.get(r, ad_id), ad_id)
+    mapping = {acc: "s" + str(comp_min[find(("a", acc))]) for acc, _ in pairs}
+    con.execute("CREATE TEMP TABLE accmap(raw TEXT PRIMARY KEY, key TEXT)")
+    con.executemany("INSERT OR REPLACE INTO accmap VALUES (?,?)", mapping.items())
+    for t in ("ads", "events"):
+        con.execute(f"UPDATE {t} SET account_id=(SELECT key FROM accmap WHERE raw={t}.account_id) "
+                    f"WHERE account_id IN (SELECT raw FROM accmap)")
+    old = con.execute("SELECT s.*, m.key FROM sellers s JOIN accmap m ON m.raw=s.account_id ORDER BY s.last_seen").fetchall()
+    con.execute("DELETE FROM sellers")
+    for o in old:   # later rows win for name/rating; dates widen
+        con.execute("""INSERT INTO sellers(account_id, name, is_company, is_mine, first_seen, last_seen, note, reviews, rating)
+                       VALUES (?,?,?,0,?,?,?,NULL,?) ON CONFLICT(account_id) DO UPDATE SET
+                       name=COALESCE(excluded.name, name), is_company=MAX(is_company, excluded.is_company),
+                       first_seen=MIN(first_seen, excluded.first_seen), last_seen=MAX(last_seen, excluded.last_seen),
+                       note=COALESCE(excluded.note, note), rating=COALESCE(excluded.rating, rating)""",
+                    (o["key"], o["name"], o["is_company"], o["first_seen"], o["last_seen"], o["note"], o["rating"]))
+    con.execute("DROP TABLE accmap")
+    mine = my_ids | {r[0] for r in con.execute("SELECT ad_id FROM ads WHERE is_mine=1")}
+    con.execute("UPDATE ads SET is_mine=0")
+    con.executemany("UPDATE ads SET is_mine=1 WHERE ad_id=?", [(i,) for i in mine])
+    con.execute("UPDATE events SET is_mine=COALESCE((SELECT is_mine FROM ads a WHERE a.ad_id=events.ad_id), is_mine)")
+    con.execute("UPDATE sellers SET is_mine=1 WHERE account_id IN (SELECT account_id FROM ads WHERE is_mine=1)")
+    con.execute("DELETE FROM events WHERE type='review'")
+    con.execute("UPDATE settings SET value='' WHERE key='my_account_ids'")
 
 
 def get_settings() -> dict:

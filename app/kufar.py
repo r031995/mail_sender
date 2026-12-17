@@ -209,13 +209,14 @@ def my_items(token: str, proxy: str = "") -> list[dict]:
                     if st:   # verified 15.12.2026: {"view", "phone", "mail", "favorite"}
                         out.append({"ad_id": ad_id, "subject": it.get("subject"), "views": stat("view"),
                                     "phone_views": stat("phone"), "messages": stat("mail"),
-                                    "favorites": stat("favorite"), "raw_keys": []})
+                                    "favorites": stat("favorite"), "raw_keys": [],
+                                    "category": str(it.get("category") or "")})
                         continue
                     out.append({"ad_id": ad_id, "subject": it.get("subject"),
                                 "views": _find_int(it, VIEW_KEYS + ("views_total", "total_views")),
                                 "phone_views": _find_int(it, PHONE_KEYS + ("phone_shows", "show_phone", "phone_clicks", "phone_show")),
                                 "favorites": _find_int(it, FAV_KEYS + ("favourites", "favorite")),
-                                "raw_keys": sorted(_all_keys(it))[:80]})
+                                "raw_keys": sorted(_all_keys(it))[:80], "category": str(it.get("category") or "")})
                 if len(items) < 100:
                     break
                 offset += 100

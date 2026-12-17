@@ -162,9 +162,6 @@ def seller_update(account_id: str, body: dict = Body(...)):
             con.execute("UPDATE sellers SET is_mine=? WHERE account_id=?", (v, account_id))
             con.execute("UPDATE ads SET is_mine=? WHERE account_id=?", (v, account_id))
             con.execute("UPDATE events SET is_mine=? WHERE account_id=?", (v, account_id))
-            ids = collector._ids(db.get_settings()["my_account_ids"])
-            ids = ids | {account_id} if v else ids - {account_id}
-            con.execute("UPDATE settings SET value=? WHERE key='my_account_ids'", (",".join(sorted(ids)),))
     return {"ok": True}
 
 
