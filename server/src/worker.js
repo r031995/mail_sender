@@ -1,5 +1,6 @@
 // Фоновая отправка писем кампаний и проверка входящих ответов.
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
 import { simpleParser } from 'mailparser';
 import { db, now, today, J, getSetting, setSetting, logEvent, tx, stepTemplates } from './db.js';
 import { sendRaw, imapClient, telegram } from './lib/mail.js';
@@ -74,6 +75,43 @@ export function restartCampaign(campaignId, { onlyUnreplied = true } = {}) {
   return { removed, added };
 }
 
+// ===== Проверка домена получателя =====
+// Письмо на несуществующий домен гарантированно вернётся отказом, а отказы портят репутацию ящика.
+// Проверяем MX (или A, если MX нет). Сбой DNS (таймаут) считаем «не знаем» и письмо не блокируем.
+const domainCache = new Map();
+export async function domainAccepts(domain) {
+  domain = String(domain || '').toLowerCase();
+  const hit = domainCache.get(domain); if (hit && Date.now() - hit.at < 864e5) return hit.ok;
+  // Если DNS не работает вообще (нет сети), ничего не помечаем
+  if (domain !== 'gmail.com' && !(await domainAccepts('gmail.com'))) return true;
+  let ok = true;
+  try { const mx = await dns.resolveMx(domain); ok = mx.some(x => x.exchange && x.exchange !== '.'); }
+  catch (e) {
+    if (e.code === 'ENOTFOUND' || e.code === 'NXDOMAIN') ok = false;
+    else if (e.code === 'ENODATA') { try { await dns.resolve4(domain); } catch (e2) { if (['ENOTFOUND', 'ENODATA', 'NXDOMAIN'].includes(e2.code)) ok = false; } }
+  }
+  if (domain !== 'gmail.com' || ok) domainCache.set(domain, { ok, at: Date.now() });
+  return ok;
+}
+function markDead(contactId, enrollmentId, reason) {
+  tx(() => {
+    db.prepare(`UPDATE contacts SET status='bounced', notes=TRIM(COALESCE(notes,'') || char(10) || ?) WHERE id=? AND status='active'`).run(reason, contactId);
+    if (enrollmentId) db.prepare(`UPDATE enrollments SET status='bounced', finished_at=? WHERE id=?`).run(now(), enrollmentId);
+    else db.prepare(`UPDATE enrollments SET status='bounced', finished_at=? WHERE contact_id=? AND status='active'`).run(now(), contactId);
+  });
+}
+// Проверка всей базы раз в сутки: адреса с мёртвыми доменами помечаем недействительными заранее
+let domainSweep = 0;
+export async function sweepDomains() {
+  const rows = db.prepare(`SELECT id, email FROM contacts WHERE status='active'`).all();
+  const byDomain = new Map();
+  for (const r of rows) { const d = r.email.split('@')[1]?.toLowerCase(); if (d) (byDomain.get(d) || byDomain.set(d, []).get(d)).push(r); }
+  const dead = [];
+  for (const [d, list] of byDomain) if (!(await domainAccepts(d))) for (const r of list) { markDead(r.id, null, `Домен ${d} не принимает почту (проверка ${today()})`); dead.push(r.email); }
+  if (dead.length) logEvent('bounce', `Проверка доменов: недействительных адресов ${dead.length}: ${dead.slice(0, 20).join(', ')}${dead.length > 20 ? '…' : ''}`);
+  return { checked: byDomain.size, dead };
+}
+
 // ===== Отправка =====
 function pickJob(m) {
   const { dow, min } = localNow();
@@ -121,6 +159,12 @@ export async function sendStep(m, { c, e }) {
   }
   const tplId = ids.length ? ids[variant % ids.length] : null;
   const tpl = tplId && db.prepare('SELECT * FROM templates WHERE id=?').get(tplId);
+  const domain = contact.email.split('@')[1];
+  if (!(await domainAccepts(domain))) {
+    markDead(contact.id, e.id, `Домен ${domain} не принимает почту (${today()})`);
+    logEvent('bounce', `Не отправлено: домен ${domain} не существует или не принимает почту (${contact.email})`, { campaign_id: c.id, contact_id: contact.id });
+    return 'skip';
+  }
   if (!tpl) { logEvent('error', `Кампания «${c.name}»: у шага ${e.step + 1} нет шаблона`, { campaign_id: c.id }); db.prepare(`UPDATE campaigns SET status='paused' WHERE id=?`).run(c.id); return; }
   const pub = getSetting('publicUrl');
   const unsubscribeUrl = pub ? `${pub.replace(/\/$/, '')}/u/${unsubToken(contact.id)}` : null;
@@ -181,7 +225,7 @@ async function sendTick() {
     for (const m of boxes) {
       if (sentToday(m.id) >= limitToday(m)) continue;
       const job = pickJob(m); if (!job) continue;
-      await sendStep(m, job);
+      if (await sendStep(m, job) === 'skip') continue;
       const s = { ...DEFAULT_SCHEDULE, ...J(job.c.schedule, {}) };
       const delay = (s.delayMin + Math.random() * Math.max(0, s.delayMax - s.delayMin)) * 60e3;
       db.prepare('UPDATE mailboxes SET next_send_at=? WHERE id=?').run(new Date(Date.now() + delay).toISOString(), m.id);
@@ -290,6 +334,7 @@ export function startWorker() {
     await sendTick();
     const every = Math.max(3, Number(getSetting('checkMinutes')) || 10) * 60e3;
     if (Date.now() - lastCheck > every) { lastCheck = Date.now(); checkInbox().catch(e => logEvent('error', 'Проверка почты: ' + e.message)); }
+    if (Date.now() - domainSweep > 864e5) { domainSweep = Date.now(); sweepDomains().catch(e => logEvent('error', 'Проверка доменов: ' + e.message)); }
     if (Date.now() - lastRefresh > 3600e3) { // новые контакты в динамических сегментах
       lastRefresh = Date.now();
       for (const c of db.prepare(`SELECT id FROM campaigns WHERE status='running'`).all()) materialize(c.id);
