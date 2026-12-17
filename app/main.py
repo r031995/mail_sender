@@ -37,6 +37,7 @@ def setup_logging(retention_days: int):
 db.init()
 setup_logging(int(db.get_settings()["retention_days"]))
 log = logging.getLogger("app")
+collector.merge_known_sellers()
 collector.reclassify()
 scheduler = BackgroundScheduler(timezone=os.environ.get("TZ", "Europe/Minsk"))
 app = FastAPI(title="Kufar-радар")

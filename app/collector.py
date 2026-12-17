@@ -1,4 +1,5 @@
 """One collection run: walk every saved search, store positions, detect events."""
+import hashlib
 import logging
 import statistics
 import threading
@@ -163,27 +164,55 @@ def _run(trigger):
         client.close()
 
 
+def _company_key(name):
+    return "c" + hashlib.sha1(" ".join((name or "").lower().split()).encode()).hexdigest()[:12]
+
+
+def _is_key(k):
+    return k == "me" or k[:1] in ("s", "c")
+
+
 def _seller_keys(con, ads) -> dict:
-    """Kufar's account_id is a temporary token that changes every few minutes, but all ads of a seller share it
-    at one moment. A seller is therefore the group of ads that ever shared a token; its stable key is «s<ad_id>»."""
+    """Kufar's account_id is a temporary token that changes every few minutes (ads of one seller share it only
+    for a while), so it can't identify a seller. Stable keys instead:
+      «me» — all my ads;  «c<hash>» — a company, by its name;  «s<ad_id>» — a private seller: the group of ads
+    that ever shared a token (groups that meet later are merged)."""
     groups = {}
     for a in ads:
-        if a["account_id"] and not a["account_id"].startswith("s"):
-            groups.setdefault(a["account_id"], []).append(a["ad_id"])
+        if a["account_id"] and not _is_key(a["account_id"]):
+            groups.setdefault(a["account_id"], []).append(a)
     out = {}
-    for raw, ids in groups.items():
+    for raw, grp in groups.items():
+        ids = [a["ad_id"] for a in grp]
         qs = ",".join("?" * len(ids))
-        found = [r[0] for r in con.execute(
-            f"SELECT DISTINCT account_id FROM ads WHERE ad_id IN ({qs}) AND account_id LIKE 's%'", ids)]
-        if not found:
-            out[raw] = "s" + str(min(ids))
-            continue
-        found.sort(key=lambda k: int(k[1:]))
-        key = found[0]
-        for other in found[1:]:
+        found = {r[0] for r in con.execute(
+            f"SELECT DISTINCT account_id FROM ads WHERE ad_id IN ({qs}) AND account_id<>''", ids) if _is_key(r[0])}
+        if any(a["is_mine"] for a in grp):
+            key = "me"
+        elif any(a.get("company") and a.get("seller") for a in grp):
+            key = _company_key(next(a["seller"] for a in grp if a.get("company") and a.get("seller")))
+        else:
+            cands = sorted((k for k in found if k.startswith("s")), key=lambda k: int(k[1:]))
+            key = cands[0] if cands else "s" + str(min(ids))
+        for other in found - {key}:
             _merge_seller(con, other, key)
         out[raw] = key
     return out
+
+
+def merge_known_sellers():
+    """One-off after fix_sellers_v1: put all my ads under «me» and each company under one key."""
+    with db.tx() as con:
+        if con.execute("SELECT 1 FROM settings WHERE key='fix_sellers_v2'").fetchone():
+            return
+        for (k,) in con.execute("SELECT DISTINCT account_id FROM ads WHERE is_mine=1 AND account_id<>'' AND account_id<>'me'").fetchall():
+            _merge_seller(con, k, "me")
+        con.execute("UPDATE ads SET account_id='me' WHERE is_mine=1 AND account_id=''")
+        for r in con.execute("SELECT account_id, name FROM sellers WHERE is_company=1 AND account_id LIKE 's%'").fetchall():
+            if r["name"]:
+                _merge_seller(con, r["account_id"], _company_key(r["name"]))
+        con.execute("UPDATE sellers SET is_mine=1 WHERE account_id='me'")
+        con.execute("INSERT INTO settings(key, value) VALUES ('fix_sellers_v2', '1')")
 
 
 def _merge_seller(con, src, dst):
